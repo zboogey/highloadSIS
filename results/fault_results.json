@@ -2,19 +2,19 @@
   {
     "client": "A: key per operation + retries",
     "logical_ops": 500,
-    "client_success": 495,
-    "client_failed": 5,
-    "attempts": 642,
-    "rows_in_db": 500,
+    "client_success": 491,
+    "client_failed": 9,
+    "attempts": 661,
+    "rows_in_db": 499,
     "duplicates": 0,
-    "lost_ops": 0
+    "lost_ops": 1
   },
   {
     "client": "B: new key per attempt + retries",
     "logical_ops": 500,
-    "client_success": 484,
-    "client_failed": 16,
-    "attempts": 713,
+    "client_success": 488,
+    "client_failed": 12,
+    "attempts": 706,
     "rows_in_db": 626,
     "duplicates": 126,
     "lost_ops": 0
@@ -22,8 +22,8 @@
   {
     "client": "C: no retries",
     "logical_ops": 500,
-    "client_success": 368,
-    "client_failed": 132,
+    "client_success": 359,
+    "client_failed": 141,
     "attempts": 500,
     "rows_in_db": 451,
     "duplicates": 0,

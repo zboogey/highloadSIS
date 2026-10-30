@@ -1,1 +1,11 @@
+# build output
 bin/
+
+# macOS / IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# local env
+.env

@@ -1,66 +1,67 @@
 seeding 20000 images over 1000 users...
-rep0 REST/JSON (HTTP/1.1)       get      500 rps (ach    500) | p50    1.47 p95    2.78 p99    5.13 ms | req     0 B resp    924 B wire    1193 B | err 0 retries 0 
-rep0 gRPC (HTTP/2 + Protobuf)   get      500 rps (ach    500) | p50    1.45 p95    2.83 p99    4.52 ms | req     3 B resp    554 B wire     735 B | err 0 retries 0 
-rep0 REST/JSON (HTTP/1.1)       get     2000 rps (ach   2000) | p50    1.23 p95    3.96 p99    9.74 ms | req     0 B resp    924 B wire    1193 B | err 0 retries 0 
-rep0 gRPC (HTTP/2 + Protobuf)   get     2000 rps (ach   1999) | p50    1.29 p95    3.83 p99    8.02 ms | req     3 B resp    554 B wire     724 B | err 0 retries 0 
-rep0 REST/JSON (HTTP/1.1)       list     200 rps (ach    200) | p50    1.84 p95    3.50 p99    5.80 ms | req     0 B resp  18539 B wire   18830 B | err 0 retries 0 
-rep0 gRPC (HTTP/2 + Protobuf)   list     200 rps (ach    200) | p50    2.10 p95    3.86 p99    8.55 ms | req     5 B resp  11211 B wire   11394 B | err 0 retries 0 
-rep0 REST/JSON (HTTP/1.1)       list     500 rps (ach    500) | p50    2.18 p95    5.63 p99    9.59 ms | req     0 B resp  18539 B wire   18830 B | err 0 retries 0 
-rep0 gRPC (HTTP/2 + Protobuf)   list     500 rps (ach    500) | p50    2.20 p95    5.09 p99    8.48 ms | req     5 B resp  11219 B wire   11400 B | err 0 retries 0 
-rep0 REST/JSON (HTTP/1.1)       create    50 rps (ach     50) | p50    3.01 p95    4.93 p99    6.78 ms | req   352 B resp    446 B wire    1161 B | err 0 retries 0 
-rep0 gRPC (HTTP/2 + Protobuf)   create    50 rps (ach     50) | p50    3.06 p95    6.00 p99    8.87 ms | req   244 B resp    333 B wire     778 B | err 0 retries 0 
-rep0 REST/JSON (HTTP/1.1)       create   200 rps (ach    200) | p50    2.63 p95    5.08 p99    8.78 ms | req   352 B resp    446 B wire    1160 B | err 0 retries 0 
-rep0 gRPC (HTTP/2 + Protobuf)   create   200 rps (ach    200) | p50    2.64 p95    4.45 p99    8.30 ms | req   244 B resp    333 B wire     777 B | err 0 retries 0 
-rep0 REST/JSON (HTTP/1.1)       get        0 rps (ach   7200) | p50    3.77 p95   10.77 p99   16.65 ms | req     0 B resp    924 B wire    1193 B | err 0 retries 1 
-rep0 gRPC (HTTP/2 + Protobuf)   get        0 rps (ach   6802) | p50    4.18 p95    9.50 p99   13.67 ms | req     3 B resp    554 B wire     661 B | err 0 retries 0 
-rep0 REST/JSON (HTTP/1.1)       list       0 rps (ach   1287) | p50   23.02 p95   57.18 p99   75.31 ms | req     0 B resp  16539 B wire   16830 B | err 0 retries 5 
-rep0 gRPC (HTTP/2 + Protobuf)   list       0 rps (ach   1563) | p50   18.58 p95   41.44 p99   54.66 ms | req     5 B resp   9784 B wire    9898 B | err 0 retries 0 
-rep1 gRPC (HTTP/2 + Protobuf)   get      500 rps (ach    500) | p50    1.28 p95    2.84 p99    7.07 ms | req     3 B resp    554 B wire     735 B | err 0 retries 0 
-rep1 REST/JSON (HTTP/1.1)       get      500 rps (ach    500) | p50    1.14 p95    2.06 p99    5.29 ms | req     0 B resp    924 B wire    1193 B | err 0 retries 0 
-rep1 gRPC (HTTP/2 + Protobuf)   get     2000 rps (ach   1999) | p50    1.27 p95    3.90 p99    8.14 ms | req     3 B resp    554 B wire     725 B | err 0 retries 0 
-rep1 REST/JSON (HTTP/1.1)       get     2000 rps (ach   2000) | p50    0.99 p95    2.70 p99    6.08 ms | req     0 B resp    924 B wire    1193 B | err 0 retries 0 
-rep1 gRPC (HTTP/2 + Protobuf)   list     200 rps (ach    199) | p50    2.36 p95    4.43 p99    6.83 ms | req     5 B resp   9802 B wire    9985 B | err 0 retries 0 
-rep1 REST/JSON (HTTP/1.1)       list     200 rps (ach    200) | p50    2.41 p95    4.74 p99    8.97 ms | req     0 B resp  16533 B wire   16824 B | err 0 retries 0 
-rep1 gRPC (HTTP/2 + Protobuf)   list     500 rps (ach    500) | p50    2.66 p95    7.65 p99   31.51 ms | req     5 B resp   9806 B wire    9987 B | err 0 retries 2 
-rep1 REST/JSON (HTTP/1.1)       list     500 rps (ach    500) | p50    2.45 p95    7.23 p99   12.77 ms | req     0 B resp  16525 B wire   16816 B | err 0 retries 0 
-rep1 gRPC (HTTP/2 + Protobuf)   create    50 rps (ach     50) | p50    2.97 p95    5.03 p99   10.64 ms | req   244 B resp    333 B wire     778 B | err 0 retries 0 
-rep1 REST/JSON (HTTP/1.1)       create    50 rps (ach     50) | p50    2.96 p95    4.68 p99    7.49 ms | req   352 B resp    446 B wire    1160 B | err 0 retries 0 
-rep1 gRPC (HTTP/2 + Protobuf)   create   200 rps (ach    200) | p50    2.79 p95    5.32 p99   10.06 ms | req   244 B resp    333 B wire     777 B | err 0 retries 0 
-rep1 REST/JSON (HTTP/1.1)       create   200 rps (ach    200) | p50    2.71 p95   10.00 p99   27.39 ms | req   352 B resp    446 B wire    1161 B | err 0 retries 0 
-rep1 gRPC (HTTP/2 + Protobuf)   get        0 rps (ach   7383) | p50    3.82 p95    9.15 p99   13.05 ms | req     3 B resp    554 B wire     660 B | err 0 retries 0 
-rep1 REST/JSON (HTTP/1.1)       get        0 rps (ach   7296) | p50    3.59 p95   10.98 p99   17.31 ms | req     0 B resp    924 B wire    1193 B | err 0 retries 0 
-rep1 gRPC (HTTP/2 + Protobuf)   list       0 rps (ach   1702) | p50   16.83 p95   38.69 p99   50.29 ms | req     5 B resp   8361 B wire    8473 B | err 0 retries 0 
-rep1 REST/JSON (HTTP/1.1)       list       0 rps (ach   1625) | p50   17.62 p95   47.83 p99   63.52 ms | req     0 B resp  14521 B wire   14811 B | err 0 retries 0 
-rep2 REST/JSON (HTTP/1.1)       get      500 rps (ach    500) | p50    1.13 p95    1.87 p99    3.26 ms | req     0 B resp    924 B wire    1193 B | err 0 retries 0 
-rep2 gRPC (HTTP/2 + Protobuf)   get      500 rps (ach    500) | p50    1.18 p95    2.35 p99    5.08 ms | req     3 B resp    554 B wire     735 B | err 0 retries 0 
-rep2 REST/JSON (HTTP/1.1)       get     2000 rps (ach   2000) | p50    1.05 p95    3.49 p99   83.15 ms | req     0 B resp    924 B wire    1193 B | err 0 retries 0 
-rep2 gRPC (HTTP/2 + Protobuf)   get     2000 rps (ach   2000) | p50    1.14 p95    3.48 p99    8.12 ms | req     3 B resp    554 B wire     726 B | err 0 retries 0 
-rep2 REST/JSON (HTTP/1.1)       list     200 rps (ach    200) | p50    2.08 p95    4.13 p99    7.43 ms | req     0 B resp  14505 B wire   14796 B | err 0 retries 0 
-rep2 gRPC (HTTP/2 + Protobuf)   list     200 rps (ach    200) | p50    2.12 p95    3.31 p99    5.45 ms | req     5 B resp   8355 B wire    8538 B | err 0 retries 0 
-rep2 REST/JSON (HTTP/1.1)       list     500 rps (ach    500) | p50    2.15 p95    5.19 p99   10.82 ms | req     0 B resp  14528 B wire   14818 B | err 0 retries 0 
-rep2 gRPC (HTTP/2 + Protobuf)   list     500 rps (ach    500) | p50    2.35 p95    6.29 p99   11.87 ms | req     5 B resp   8355 B wire    8536 B | err 0 retries 0 
-rep2 REST/JSON (HTTP/1.1)       create    50 rps (ach     50) | p50    3.13 p95    9.01 p99   25.91 ms | req   352 B resp    446 B wire    1161 B | err 0 retries 0 
-rep2 gRPC (HTTP/2 + Protobuf)   create    50 rps (ach     50) | p50    3.37 p95    7.11 p99   10.63 ms | req   244 B resp    333 B wire     778 B | err 0 retries 0 
-rep2 REST/JSON (HTTP/1.1)       create   200 rps (ach    200) | p50    3.10 p95   19.10 p99   37.82 ms | req   352 B resp    446 B wire    1161 B | err 0 retries 0 
-rep2 gRPC (HTTP/2 + Protobuf)   create   200 rps (ach    200) | p50    3.68 p95    8.21 p99   15.19 ms | req   244 B resp    333 B wire     778 B | err 0 retries 0 
-rep2 REST/JSON (HTTP/1.1)       get        0 rps (ach   6127) | p50    4.28 p95   13.27 p99   21.13 ms | req     0 B resp    924 B wire    1193 B | err 0 retries 0 
-rep2 gRPC (HTTP/2 + Protobuf)   get        0 rps (ach   6522) | p50    4.37 p95    9.98 p99   14.43 ms | req     3 B resp    554 B wire     661 B | err 0 retries 0 
-rep2 REST/JSON (HTTP/1.1)       list       0 rps (ach   1503) | p50   19.62 p95   49.40 p99   66.98 ms | req     0 B resp  12792 B wire   13083 B | err 0 retries 2 
-rep2 gRPC (HTTP/2 + Protobuf)   list       0 rps (ach   1842) | p50   15.64 p95   35.40 p99   46.21 ms | req     5 B resp   7132 B wire    7242 B | err 0 retries 0 
-MEDIAN REST/JSON (HTTP/1.1)       get      500 | ach    500 | p50    1.14 p95    2.06 p99    5.13 | resp    924 B wire    1193 B | err 0
-MEDIAN gRPC (HTTP/2 + Protobuf)   get      500 | ach    500 | p50    1.28 p95    2.83 p99    5.08 | resp    554 B wire     735 B | err 0
-MEDIAN REST/JSON (HTTP/1.1)       get     2000 | ach   2000 | p50    1.05 p95    3.49 p99    9.74 | resp    924 B wire    1193 B | err 0
-MEDIAN gRPC (HTTP/2 + Protobuf)   get     2000 | ach   1999 | p50    1.27 p95    3.83 p99    8.12 | resp    554 B wire     725 B | err 0
-MEDIAN REST/JSON (HTTP/1.1)       list     200 | ach    200 | p50    2.08 p95    4.13 p99    7.43 | resp  18539 B wire   16824 B | err 0
-MEDIAN gRPC (HTTP/2 + Protobuf)   list     200 | ach    200 | p50    2.12 p95    3.86 p99    6.83 | resp  11211 B wire    9985 B | err 0
-MEDIAN REST/JSON (HTTP/1.1)       list     500 | ach    500 | p50    2.18 p95    5.63 p99   10.82 | resp  18539 B wire   16816 B | err 0
-MEDIAN gRPC (HTTP/2 + Protobuf)   list     500 | ach    500 | p50    2.35 p95    6.29 p99   11.87 | resp  11219 B wire    9987 B | err 0
-MEDIAN REST/JSON (HTTP/1.1)       create    50 | ach     50 | p50    3.01 p95    4.93 p99    7.49 | resp    446 B wire    1161 B | err 0
-MEDIAN gRPC (HTTP/2 + Protobuf)   create    50 | ach     50 | p50    3.06 p95    6.00 p99   10.63 | resp    333 B wire     778 B | err 0
-MEDIAN REST/JSON (HTTP/1.1)       create   200 | ach    200 | p50    2.71 p95   10.00 p99   27.39 | resp    446 B wire    1161 B | err 0
-MEDIAN gRPC (HTTP/2 + Protobuf)   create   200 | ach    200 | p50    2.79 p95    5.32 p99   10.06 | resp    333 B wire     777 B | err 0
-MEDIAN REST/JSON (HTTP/1.1)       get        0 | ach   7200 | p50    3.77 p95   10.98 p99   17.31 | resp    924 B wire    1193 B | err 0
-MEDIAN gRPC (HTTP/2 + Protobuf)   get        0 | ach   6802 | p50    4.18 p95    9.50 p99   13.67 | resp    554 B wire     661 B | err 0
-MEDIAN REST/JSON (HTTP/1.1)       list       0 | ach   1503 | p50   19.62 p95   49.40 p99   66.98 | resp  16539 B wire   14811 B | err 0
-MEDIAN gRPC (HTTP/2 + Protobuf)   list       0 | ach   1702 | p50   16.83 p95   38.69 p99   50.29 | resp   9784 B wire    8473 B | err 0
-written results/bench_results.json
+seeded; settling for 15s...
+rep0 REST/JSON (HTTP/1.1)       get      500 rps (ach    500) | p50    1.97 p95  147.65 p99  408.32 ms | req     0 B resp    919 B wire    1156 B | err 161 retries 64 Get "http://server:8080/v1/images/11625": context deadline exceeded
+rep0 gRPC (HTTP/2 + Protobuf)   get      500 rps (ach    500) | p50    1.64 p95    3.34 p99    4.22 ms | req     3 B resp    554 B wire     734 B | err 0 retries 0 
+rep0 REST/JSON (HTTP/1.1)       get     2000 rps (ach   2000) | p50    1.06 p95    2.91 p99  134.09 ms | req     0 B resp    919 B wire    1182 B | err 47 retries 23 Get "http://server:8080/v1/images/11344": context deadline exceeded
+rep0 gRPC (HTTP/2 + Protobuf)   get     2000 rps (ach   2000) | p50    1.06 p95  182.57 p99  406.96 ms | req     3 B resp    554 B wire     719 B | err 112 retries 50 rpc error: code = DeadlineExceeded desc = context deadline exceeded
+rep0 REST/JSON (HTTP/1.1)       list     200 rps (ach    200) | p50    2.39 p95    7.02 p99   12.67 ms | req     0 B resp  18439 B wire   18727 B | err 0 retries 0 
+rep0 gRPC (HTTP/2 + Protobuf)   list     200 rps (ach    200) | p50    2.23 p95    7.34 p99   11.99 ms | req     5 B resp  11218 B wire   11400 B | err 0 retries 0 
+rep0 REST/JSON (HTTP/1.1)       list     500 rps (ach    500) | p50    1.67 p95    3.98 p99   70.69 ms | req     0 B resp  18440 B wire   18657 B | err 22 retries 13 Get "http://server:8080/v1/users/606/images?limit=20": context deadline exceeded
+rep0 gRPC (HTTP/2 + Protobuf)   list     500 rps (ach    500) | p50    1.61 p95    3.12 p99    4.42 ms | req     5 B resp  11220 B wire   11401 B | err 0 retries 0 
+rep0 REST/JSON (HTTP/1.1)       create    50 rps (ach     50) | p50    5.01 p95   12.05 p99   15.50 ms | req   352 B resp    446 B wire    1158 B | err 0 retries 0 
+rep0 gRPC (HTTP/2 + Protobuf)   create    50 rps (ach     51) | p50    4.53 p95   12.20 p99   15.60 ms | req   244 B resp    333 B wire     779 B | err 0 retries 0 
+rep0 REST/JSON (HTTP/1.1)       create   200 rps (ach    200) | p50    2.77 p95    5.91 p99    8.21 ms | req   352 B resp    446 B wire    1157 B | err 0 retries 0 
+rep0 gRPC (HTTP/2 + Protobuf)   create   200 rps (ach    200) | p50    2.68 p95    6.58 p99   12.15 ms | req   244 B resp    333 B wire     776 B | err 0 retries 0 
+rep0 REST/JSON (HTTP/1.1)       get        0 rps (ach  41192) | p50    0.67 p95    1.65 p99    2.63 ms | req     0 B resp    919 B wire    1185 B | err 0 retries 0 
+rep0 gRPC (HTTP/2 + Protobuf)   get        0 rps (ach  33216) | p50    0.80 p95    2.03 p99    3.42 ms | req     3 B resp    554 B wire     659 B | err 0 retries 0 
+rep0 REST/JSON (HTTP/1.1)       list       0 rps (ach   9930) | p50    2.74 p95    7.00 p99   10.66 ms | req     0 B resp  16269 B wire   16556 B | err 0 retries 0 
+rep0 gRPC (HTTP/2 + Protobuf)   list       0 rps (ach  10189) | p50    2.74 p95    6.51 p99    9.51 ms | req     5 B resp   9669 B wire    9786 B | err 0 retries 0 
+rep1 gRPC (HTTP/2 + Protobuf)   get      500 rps (ach    500) | p50    1.61 p95    3.65 p99    5.82 ms | req     3 B resp    554 B wire     735 B | err 0 retries 0 
+rep1 REST/JSON (HTTP/1.1)       get      500 rps (ach    500) | p50    1.72 p95    3.66 p99    5.80 ms | req     0 B resp    919 B wire    1185 B | err 0 retries 0 
+rep1 gRPC (HTTP/2 + Protobuf)   get     2000 rps (ach   2000) | p50    0.95 p95    2.62 p99    3.16 ms | req     3 B resp    554 B wire     725 B | err 0 retries 0 
+rep1 REST/JSON (HTTP/1.1)       get     2000 rps (ach   2000) | p50    0.95 p95    2.40 p99    3.06 ms | req     0 B resp    919 B wire    1185 B | err 0 retries 0 
+rep1 gRPC (HTTP/2 + Protobuf)   list     200 rps (ach    200) | p50    2.35 p95    6.25 p99   10.06 ms | req     5 B resp   9684 B wire    9867 B | err 0 retries 0 
+rep1 REST/JSON (HTTP/1.1)       list     200 rps (ach    200) | p50    2.52 p95    5.80 p99    8.90 ms | req     0 B resp  16276 B wire   16563 B | err 0 retries 0 
+rep1 gRPC (HTTP/2 + Protobuf)   list     500 rps (ach    500) | p50    1.75 p95    3.16 p99    4.08 ms | req     5 B resp   9672 B wire    9855 B | err 0 retries 0 
+rep1 REST/JSON (HTTP/1.1)       list     500 rps (ach    500) | p50    1.63 p95    3.06 p99    4.06 ms | req     0 B resp  16266 B wire   16554 B | err 0 retries 0 
+rep1 gRPC (HTTP/2 + Protobuf)   create    50 rps (ach     50) | p50    5.11 p95   13.98 p99   21.70 ms | req   244 B resp    333 B wire     779 B | err 0 retries 0 
+rep1 REST/JSON (HTTP/1.1)       create    50 rps (ach     50) | p50    4.70 p95   12.21 p99   17.73 ms | req   352 B resp    446 B wire    1157 B | err 0 retries 0 
+rep1 gRPC (HTTP/2 + Protobuf)   create   200 rps (ach    200) | p50    2.77 p95    5.04 p99    7.29 ms | req   244 B resp    333 B wire     777 B | err 0 retries 0 
+rep1 REST/JSON (HTTP/1.1)       create   200 rps (ach    200) | p50    2.69 p95    5.87 p99   11.84 ms | req   352 B resp    446 B wire    1158 B | err 0 retries 0 
+rep1 gRPC (HTTP/2 + Protobuf)   get        0 rps (ach  36075) | p50    0.77 p95    1.78 p99    3.11 ms | req     3 B resp    554 B wire     658 B | err 0 retries 0 
+rep1 REST/JSON (HTTP/1.1)       get        0 rps (ach  40081) | p50    0.68 p95    1.70 p99    2.88 ms | req     0 B resp    919 B wire    1185 B | err 0 retries 0 
+rep1 gRPC (HTTP/2 + Protobuf)   list       0 rps (ach  11872) | p50    2.39 p95    5.41 p99    7.56 ms | req     5 B resp   8133 B wire    8249 B | err 0 retries 0 
+rep1 REST/JSON (HTTP/1.1)       list       0 rps (ach  11415) | p50    2.43 p95    5.87 p99    8.51 ms | req     0 B resp  14098 B wire   14386 B | err 0 retries 0 
+rep2 REST/JSON (HTTP/1.1)       get      500 rps (ach    500) | p50    1.64 p95    5.22 p99    8.61 ms | req     0 B resp    919 B wire    1185 B | err 0 retries 0 
+rep2 gRPC (HTTP/2 + Protobuf)   get      500 rps (ach    500) | p50    1.60 p95    3.85 p99    7.32 ms | req     3 B resp    554 B wire     734 B | err 0 retries 0 
+rep2 REST/JSON (HTTP/1.1)       get     2000 rps (ach   2000) | p50    0.99 p95    2.55 p99    3.12 ms | req     0 B resp    919 B wire    1185 B | err 0 retries 0 
+rep2 gRPC (HTTP/2 + Protobuf)   get     2000 rps (ach   2000) | p50    1.05 p95    2.60 p99    3.10 ms | req     3 B resp    554 B wire     722 B | err 0 retries 0 
+rep2 REST/JSON (HTTP/1.1)       list     200 rps (ach    200) | p50    2.53 p95    6.05 p99    9.09 ms | req     0 B resp  14092 B wire   14379 B | err 0 retries 0 
+rep2 gRPC (HTTP/2 + Protobuf)   list     200 rps (ach    200) | p50    2.44 p95    6.38 p99    8.85 ms | req     5 B resp   8107 B wire    8290 B | err 0 retries 0 
+rep2 REST/JSON (HTTP/1.1)       list     500 rps (ach    500) | p50    1.84 p95    3.64 p99    4.99 ms | req     0 B resp  14107 B wire   14395 B | err 0 retries 0 
+rep2 gRPC (HTTP/2 + Protobuf)   list     500 rps (ach    501) | p50    1.77 p95    3.54 p99    4.70 ms | req     5 B resp   8139 B wire    8320 B | err 0 retries 0 
+rep2 REST/JSON (HTTP/1.1)       create    50 rps (ach     50) | p50    5.66 p95   16.35 p99   18.33 ms | req   352 B resp    446 B wire    1158 B | err 0 retries 0 
+rep2 gRPC (HTTP/2 + Protobuf)   create    50 rps (ach     50) | p50    5.25 p95   16.21 p99   19.09 ms | req   244 B resp    333 B wire     779 B | err 0 retries 0 
+rep2 REST/JSON (HTTP/1.1)       create   200 rps (ach    199) | p50    3.23 p95    8.72 p99   12.71 ms | req   352 B resp    446 B wire    1158 B | err 0 retries 0 
+rep2 gRPC (HTTP/2 + Protobuf)   create   200 rps (ach    200) | p50    3.13 p95    6.70 p99   11.44 ms | req   244 B resp    333 B wire     777 B | err 0 retries 0 
+rep2 REST/JSON (HTTP/1.1)       get        0 rps (ach  41233) | p50    0.66 p95    1.68 p99    2.72 ms | req     0 B resp    919 B wire    1185 B | err 0 retries 0 
+rep2 gRPC (HTTP/2 + Protobuf)   get        0 rps (ach  36858) | p50    0.76 p95    1.74 p99    2.87 ms | req     3 B resp    554 B wire     659 B | err 0 retries 0 
+rep2 REST/JSON (HTTP/1.1)       list       0 rps (ach  12187) | p50    2.18 p95    5.21 p99    7.50 ms | req     0 B resp  12401 B wire   12688 B | err 13 retries 13 Get "http://server:8080/v1/users/781/images?limit=20": context deadline exceeded
+rep2 gRPC (HTTP/2 + Protobuf)   list       0 rps (ach  12988) | p50    2.16 p95    5.07 p99    7.16 ms | req     5 B resp   6927 B wire    7044 B | err 0 retries 0 
+MEDIAN REST/JSON (HTTP/1.1)       get      500 | ach    500 | p50    1.72 p95    5.22 p99    8.61 | resp    919 B wire    1185 B | err 161
+MEDIAN gRPC (HTTP/2 + Protobuf)   get      500 | ach    500 | p50    1.61 p95    3.65 p99    5.82 | resp    554 B wire     734 B | err 0
+MEDIAN REST/JSON (HTTP/1.1)       get     2000 | ach   2000 | p50    0.99 p95    2.55 p99    3.12 | resp    919 B wire    1185 B | err 47
+MEDIAN gRPC (HTTP/2 + Protobuf)   get     2000 | ach   2000 | p50    1.05 p95    2.62 p99    3.16 | resp    554 B wire     722 B | err 112
+MEDIAN REST/JSON (HTTP/1.1)       list     200 | ach    200 | p50    2.52 p95    6.05 p99    9.09 | resp  18439 B wire   16563 B | err 0
+MEDIAN gRPC (HTTP/2 + Protobuf)   list     200 | ach    200 | p50    2.35 p95    6.38 p99   10.06 | resp  11218 B wire    9867 B | err 0
+MEDIAN REST/JSON (HTTP/1.1)       list     500 | ach    500 | p50    1.67 p95    3.64 p99    4.99 | resp  18440 B wire   16554 B | err 22
+MEDIAN gRPC (HTTP/2 + Protobuf)   list     500 | ach    500 | p50    1.75 p95    3.16 p99    4.42 | resp  11220 B wire    9855 B | err 0
+MEDIAN REST/JSON (HTTP/1.1)       create    50 | ach     50 | p50    5.01 p95   12.21 p99   17.73 | resp    446 B wire    1158 B | err 0
+MEDIAN gRPC (HTTP/2 + Protobuf)   create    50 | ach     50 | p50    5.11 p95   13.98 p99   19.09 | resp    333 B wire     779 B | err 0
+MEDIAN REST/JSON (HTTP/1.1)       create   200 | ach    200 | p50    2.77 p95    5.91 p99   11.84 | resp    446 B wire    1158 B | err 0
+MEDIAN gRPC (HTTP/2 + Protobuf)   create   200 | ach    200 | p50    2.77 p95    6.58 p99   11.44 | resp    333 B wire     777 B | err 0
+MEDIAN REST/JSON (HTTP/1.1)       get        0 | ach  41192 | p50    0.67 p95    1.68 p99    2.72 | resp    919 B wire    1185 B | err 0
+MEDIAN gRPC (HTTP/2 + Protobuf)   get        0 | ach  36075 | p50    0.77 p95    1.78 p99    3.11 | resp    554 B wire     659 B | err 0
+MEDIAN REST/JSON (HTTP/1.1)       list       0 | ach  11415 | p50    2.43 p95    5.87 p99    8.51 | resp  16269 B wire   14386 B | err 13
+MEDIAN gRPC (HTTP/2 + Protobuf)   list       0 | ach  11872 | p50    2.39 p95    5.41 p99    7.56 | resp   9669 B wire    8249 B | err 0
+written /results/bench_results.json

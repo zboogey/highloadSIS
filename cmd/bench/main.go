@@ -28,8 +28,10 @@ import (
 	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	pb "github.com/ybray-almat/imagehost/gen/imagemeta/v1"
@@ -318,6 +320,7 @@ func main() {
 		workers   = flag.Int("workers", 64, "concurrent workers")
 		dur       = flag.Duration("duration", 15*time.Second, "")
 		warm      = flag.Duration("warmup", 3*time.Second, "")
+		settle    = flag.Duration("settle", 15*time.Second, "pause after seeding before measuring")
 		timeout   = flag.Duration("timeout", 300*time.Millisecond, "overall per-call deadline")
 		grpcConns = flag.Int("grpc-conns", 4, "HTTP/2 connections in the gRPC pool")
 		out       = flag.String("out", "results.json", "")
@@ -394,7 +397,33 @@ func main() {
 			time.Sleep(200 * time.Millisecond)
 		}
 	}
-	time.Sleep(time.Second)
+	// Let the system settle after seeding: processing workers, Postgres checkpoint /
+	// autovacuum after 20k inserts (slow on Docker Desktop's virtualized disk).
+	fmt.Fprintf(os.Stderr, "seeded; settling for %s...\n", *settle)
+	time.Sleep(*settle)
+
+	// preflight: the service must be up and the seeded data must still be there,
+	// otherwise the numbers are garbage (container restarted, DB volume reset, ...).
+	preflight := func() {
+		probe := seeds[0]
+		for i := 0; i < 30; i++ {
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			_, gerr := gc.c().GetImage(uctx(ctx, probe.owner), &pb.GetImageRequest{ImageId: probe.id})
+			_, _, rerr := rc.get(ctx, probe.owner, probe.id)
+			cancel()
+			if gerr == nil && rerr == nil {
+				return
+			}
+			if status.Code(gerr) == codes.NotFound {
+				fmt.Fprintln(os.Stderr, "ABORT: seeded images are gone - the database was reset during the run (docker compose down -v / up?). Nothing written.")
+				os.Exit(2)
+			}
+			fmt.Fprintf(os.Stderr, "preflight: service not ready (grpc: %v, rest: %v), waiting...\n", gerr, rerr)
+			time.Sleep(time.Second)
+		}
+		fmt.Fprintln(os.Stderr, "ABORT: service unreachable for 30 s (container crashed or was stopped?). Check: docker compose ps -a; docker compose logs server")
+		os.Exit(2)
+	}
 
 	type key struct {
 		proto, sc string
@@ -420,6 +449,7 @@ func main() {
 				wk = 32
 			}
 			for _, pr := range pairs {
+				preflight()
 				run(pr.c, pr.w, pr.s, sc, rps, wk, *warm, seeds, *users, *timeout) // warm-up, discarded
 				r := run(pr.c, pr.w, pr.s, sc, rps, wk, *dur, seeds, *users, *timeout)
 				fmt.Fprintf(os.Stderr, "rep%d %-26s %-6s %5d rps (ach %6.0f) | p50 %7.2f p95 %7.2f p99 %7.2f ms | req %5.0f B resp %6.0f B wire %7.0f B | err %d retries %d %s\n",

@@ -37,9 +37,11 @@ services:
   # Image Metadata Service: gRPC :9090 (primary) + REST/JSON baseline :8080
   server:
     build: { context: ., target: server }
+    pull_policy: build
     image: imagehost/server:sis2
     environment: *server-env
     ports: ["9090:9090", "8080:8080"]
+    restart: unless-stopped
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -59,6 +61,7 @@ services:
   bench:
     profiles: [tools]
     build: { context: ., target: tools }
+    pull_policy: build
     image: imagehost/tools:sis2
     volumes: [./results:/results]
     depends_on:
@@ -67,7 +70,7 @@ services:
     command:
       - >-
         bench -grpc server:9090 -rest http://server:8080
-        -seed 20000 -duration 10s -warmup 2s -reps 3
+        -seed 20000 -duration 10s -warmup 3s -settle 15s -reps 3
         -out /results/bench_results.json 2>&1 | tee /results/bench_log.txt
 
   # Second service instance with injected failures on CreateImage
@@ -75,6 +78,7 @@ services:
     profiles: [faults]
     image: imagehost/server:sis2
     build: { context: ., target: server }
+    pull_policy: build
     environment: *server-env
     command: ["-grpc", ":9091", "-http", ":8081", "-fault-fail", "0.1", "-fault-drop", "0.2", "-fault-methods", "CreateImage"]
     healthcheck:
@@ -89,6 +93,7 @@ services:
     profiles: [faults]
     image: imagehost/tools:sis2
     build: { context: ., target: tools }
+    pull_policy: build
     volumes: [./results:/results]
     depends_on:
       server-faults: { condition: service_healthy }
