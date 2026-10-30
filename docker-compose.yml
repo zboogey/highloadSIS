@@ -1,0 +1,100 @@
+# Everything runs in Docker — only Docker Desktop is needed on the host.
+#
+#   docker compose up -d --build                     # postgres + redis + service (gRPC :9090, REST :8080)
+#   docker compose run --rm test                     # go test ./...
+#   docker compose run --rm bench                    # gRPC vs REST -> results/bench_*.{json,txt}
+#   docker compose --profile faults run --rm faultdemo   # fault injection demo -> results/fault_results.json
+#   docker compose down -v                           # stop and wipe data
+
+x-server-env: &server-env
+  DATABASE_URL: postgres://imagehost:imagehost@postgres:5432/imagehost?sslmode=disable
+  REDIS_ADDR: redis:6379
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: imagehost
+      POSTGRES_PASSWORD: imagehost
+      POSTGRES_DB: imagehost
+    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "max_connections=200"]
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U imagehost"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  # Image Metadata Service: gRPC :9090 (primary) + REST/JSON baseline :8080
+  server:
+    build: { context: ., target: server }
+    image: imagehost/server:sis2
+    environment: *server-env
+    ports: ["9090:9090", "8080:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  # ---------- tools (not started by `up`, run on demand) ----------
+
+  test:
+    profiles: [tools]
+    image: golang:1.24
+    working_dir: /src
+    volumes:
+      - .:/src
+      - gocache:/root/go/pkg/mod
+      - gobuild:/root/.cache/go-build
+    command: ["go", "test", "./...", "-count=1"]
+
+  bench:
+    profiles: [tools]
+    build: { context: ., target: tools }
+    image: imagehost/tools:sis2
+    volumes: [./results:/results]
+    depends_on:
+      server: { condition: service_healthy }
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        bench -grpc server:9090 -rest http://server:8080
+        -seed 20000 -duration 10s -warmup 2s -reps 3
+        -out /results/bench_results.json 2>&1 | tee /results/bench_log.txt
+
+  # Second service instance with injected failures on CreateImage
+  server-faults:
+    profiles: [faults]
+    image: imagehost/server:sis2
+    build: { context: ., target: server }
+    environment: *server-env
+    command: ["-grpc", ":9091", "-http", ":8081", "-fault-fail", "0.1", "-fault-drop", "0.2", "-fault-methods", "CreateImage"]
+    healthcheck:
+      test: ["CMD", "/server", "-healthcheck", "-http", ":8081"]
+      interval: 3s
+      retries: 20
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  faultdemo:
+    profiles: [faults]
+    image: imagehost/tools:sis2
+    build: { context: ., target: tools }
+    volumes: [./results:/results]
+    depends_on:
+      server-faults: { condition: service_healthy }
+    entrypoint: ["faultdemo", "-grpc", "server-faults:9091", "-n", "500", "-out", "/results/fault_results.json"]
+
+volumes:
+  pgdata:
+  gocache:
+  gobuild:

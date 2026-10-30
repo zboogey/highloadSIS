@@ -1,0 +1,22 @@
+=== RUN   TestPayloadSizes
+    codec_bench_test.go:67: Image:       protobuf  478 B | json  851 B | -44%
+    codec_bench_test.go:68: List(20):    protobuf 9644 B | json 17087 B | -44%
+--- PASS: TestPayloadSizes (0.00s)
+BenchmarkMarshalImageProto
+BenchmarkMarshalImageProto-2      	 1998792	      1162 ns/op	     480 B/op	       1 allocs/op
+BenchmarkMarshalImageJSON
+BenchmarkMarshalImageJSON-2       	  727833	      3100 ns/op	    1232 B/op	       3 allocs/op
+BenchmarkUnmarshalImageProto
+BenchmarkUnmarshalImageProto-2    	 1100473	      2287 ns/op	    1168 B/op	      26 allocs/op
+BenchmarkUnmarshalImageJSON
+BenchmarkUnmarshalImageJSON-2     	  155830	     17457 ns/op	    1432 B/op	      31 allocs/op
+BenchmarkMarshalList20Proto
+BenchmarkMarshalList20Proto-2     	  100786	     23454 ns/op	    9728 B/op	       1 allocs/op
+BenchmarkMarshalList20JSON
+BenchmarkMarshalList20JSON-2      	   40345	     60060 ns/op	   19457 B/op	      22 allocs/op
+BenchmarkUnmarshalList20Proto
+BenchmarkUnmarshalList20Proto-2   	   47396	     43639 ns/op	   23969 B/op	     528 allocs/op
+BenchmarkUnmarshalList20JSON
+BenchmarkUnmarshalList20JSON-2    	   10000	    296149 ns/op	   36227 B/op	     477 allocs/op
+PASS
+ok  	github.com/ybray-almat/imagehost/internal/transport	24.392s

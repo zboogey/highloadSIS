@@ -1,0 +1,32 @@
+[
+  {
+    "client": "A: key per operation + retries",
+    "logical_ops": 500,
+    "client_success": 495,
+    "client_failed": 5,
+    "attempts": 642,
+    "rows_in_db": 500,
+    "duplicates": 0,
+    "lost_ops": 0
+  },
+  {
+    "client": "B: new key per attempt + retries",
+    "logical_ops": 500,
+    "client_success": 484,
+    "client_failed": 16,
+    "attempts": 713,
+    "rows_in_db": 626,
+    "duplicates": 126,
+    "lost_ops": 0
+  },
+  {
+    "client": "C: no retries",
+    "logical_ops": 500,
+    "client_success": 368,
+    "client_failed": 132,
+    "attempts": 500,
+    "rows_in_db": 451,
+    "duplicates": 0,
+    "lost_ops": 49
+  }
+]

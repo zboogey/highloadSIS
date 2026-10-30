@@ -1,0 +1,136 @@
+syntax = "proto3";
+
+// T9. Image Hosting — Image Metadata Service (SIS #2).
+//
+// Edge (User -> API GW) stays REST /v1 as in SIS #1.
+// Internal hop (API GW -> Image Metadata Service) is gRPC over HTTP/2.
+// Every RPC maps 1:1 to an endpoint of the SIS #1 API model.
+//
+// Request metadata (gRPC headers):
+//   x-user-id        authenticated caller, injected by API GW
+//   idempotency-key  required for CreateImage, optional for UpdateImage
+//   grpc-timeout     client deadline (set automatically from ctx)
+package imagemeta.v1;
+
+option go_package = "github.com/ybray-almat/imagehost/gen/imagemeta/v1;imagemetav1";
+
+import "google/protobuf/timestamp.proto";
+
+service ImageMetadataService {
+  // 1. POST /v1/images -> 201 {image_id, upload_url}
+  rpc CreateImage(CreateImageRequest) returns (CreateImageResponse);
+  // 3. POST /v1/images/{id}/complete -> 202
+  rpc CompleteUpload(CompleteUploadRequest) returns (CompleteUploadResponse);
+  // 4. GET /v1/images/{id} -> {meta, variant urls}
+  rpc GetImage(GetImageRequest) returns (Image);
+  // 5. PATCH /v1/images/{id} (If-Match) -> 200
+  rpc UpdateImage(UpdateImageRequest) returns (Image);
+  // 6. DELETE /v1/images/{id} -> 204
+  rpc DeleteImage(DeleteImageRequest) returns (DeleteImageResponse);
+  // 7. GET /v1/users/{id}/images?cursor=
+  rpc ListUserImages(ListUserImagesRequest) returns (ListImagesResponse);
+  // 8. GET /v1/tags/{tag}/images?cursor=
+  rpc ListTagImages(ListTagImagesRequest) returns (ListImagesResponse);
+}
+
+enum ImageStatus {
+  IMAGE_STATUS_UNSPECIFIED = 0;
+  IMAGE_STATUS_PENDING = 1;
+  IMAGE_STATUS_PROCESSING = 2;
+  IMAGE_STATUS_READY = 3;
+  IMAGE_STATUS_FAILED = 4;
+  IMAGE_STATUS_DELETED = 5;
+  IMAGE_STATUS_EXPIRED = 6;
+}
+
+enum Privacy {
+  PRIVACY_UNSPECIFIED = 0;
+  PRIVACY_PUBLIC = 1;
+  PRIVACY_UNLISTED = 2;
+  PRIVACY_PRIVATE = 3;
+}
+
+message Variant {
+  string name = 1;  // thumb | medium | original
+  string url = 2;   // CDN url
+  int32 width = 3;
+  int32 height = 4;
+}
+
+message Image {
+  int64 image_id = 1;
+  string public_id = 2;  // base62, 10 chars, used in share link
+  int64 owner_id = 3;
+  int64 album_id = 4;
+  ImageStatus status = 5;
+  Privacy privacy = 6;
+  string title = 7;
+  string description = 8;
+  repeated string tags = 9;
+  int64 size_bytes = 10;
+  int32 width = 11;
+  int32 height = 12;
+  bytes sha256 = 13;
+  string content_type = 14;
+  repeated Variant variants = 15;
+  int64 version = 16;  // optimistic lock, used as ETag / If-Match
+  google.protobuf.Timestamp created_at = 17;
+  int64 view_count = 18;  // eventual (Redis INCR -> flush every 1 min)
+  string share_url = 19;
+}
+
+message CreateImageRequest {
+  string title = 1;
+  string description = 2;
+  repeated string tags = 3;
+  Privacy privacy = 4;
+  int64 album_id = 5;
+  string content_type = 6;  // image/jpeg | image/png | image/webp
+  int64 size_bytes = 7;     // <= 20 MB
+  bytes sha256 = 8;
+}
+
+message CreateImageResponse {
+  int64 image_id = 1;
+  string public_id = 2;
+  string upload_url = 3;  // pre-signed S3 PUT, bytes never go through the API
+  google.protobuf.Timestamp upload_expires_at = 4;
+  string share_url = 5;
+}
+
+message CompleteUploadRequest { int64 image_id = 1; }
+message CompleteUploadResponse { ImageStatus status = 1; }
+
+message GetImageRequest { int64 image_id = 1; }
+
+message TagList { repeated string values = 1; }
+
+message UpdateImageRequest {
+  int64 image_id = 1;
+  int64 expected_version = 2;  // If-Match; 0 = unconditional
+  optional string title = 3;
+  optional string description = 4;
+  optional Privacy privacy = 5;
+  optional int64 album_id = 6;
+  TagList tags = 7;  // presence = replace tags
+}
+
+message DeleteImageRequest { int64 image_id = 1; }
+message DeleteImageResponse {}
+
+message ListUserImagesRequest {
+  int64 user_id = 1;
+  string cursor = 2;
+  int32 page_size = 3;  // default 20, max 100
+}
+
+message ListTagImagesRequest {
+  string tag = 1;
+  string cursor = 2;
+  int32 page_size = 3;
+}
+
+message ListImagesResponse {
+  repeated Image images = 1;
+  string next_cursor = 2;
+}
