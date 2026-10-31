@@ -4,10 +4,141 @@ Image Metadata Service из SIS #1, реализованный на **Go**. Ос
 
 Схема SIS #1 не меняется. Граница **User → API GW** остаётся `REST /v1`. gRPC работает на внутреннем хопе **API GW → Image Metadata Service**. Всё, что добавлено к доске, отмечено синим в `docs/YbrayAlmatSIS2.excalidraw`.
 
+![Схема SIS #1 + SIS #2](docs/YbrayAlmatSIS2_preview.png)
+
+Исходник доски: [`docs/YbrayAlmatSIS2.excalidraw`](docs/YbrayAlmatSIS2.excalidraw), открывается на excalidraw.com через Open.
+
+## Как всё работает
+
+### Архитектура и что из неё реализовано
+
+```mermaid
+flowchart LR
+    U([User / мобильное приложение]) -->|REST /v1| GW[API GW / LB]
+    GW -->|"gRPC: HTTP/2 + protobuf<br/>deadline · retry · idempotency-key"| SVC["Image Metadata Service<br/>Go, stateless x3"]
+    GW -.->|"REST/JSON baseline<br/>(для сравнения)"| SVC
+    SVC -->|"cache-aside, TTL 1h ± jitter<br/>op timeout 20 ms"| R[(Redis<br/>cache + view counters)]
+    SVC -->|"pgx pool 32<br/>statement_timeout 300 ms"| PG[("PostgreSQL 16<br/>images · image_stats<br/>idempotency_keys")]
+    SVC -->|"publish job"| Q[[Upload queue]]
+    Q --> W[Processing workers]
+    W -->|mark READY| PG
+    U -->|"PUT bytes по pre-signed URL"| S3[(S3)]
+    S3 --> CDN{{CDN}}
+    U -->|GET картинки| CDN
+    R -.->|"flush счётчиков раз в минуту"| PG
+
+    classDef real fill:#d3f9d8,stroke:#2f9e44
+    classDef mock fill:#fff3bf,stroke:#f08c00
+    classDef role fill:#e7f5ff,stroke:#1971c2
+    class SVC,R,PG,W real
+    class Q,S3,CDN mock
+    class GW role
 ```
-User ──REST /v1──► API GW / LB ──gRPC (HTTP/2, protobuf)──► Image Metadata Service ──► Redis (cache + counters)
-                                                                │                 └──► PostgreSQL (+ idempotency_keys)
-                                                                └──► Upload queue ──► Processing Workers ──► S3 / CDN
+
+| Компонент | Статус в репо |
+|---|---|
+| Image Metadata Service (gRPC + REST baseline) | 🟢 реализован, `cmd/server` |
+| PostgreSQL, Redis | 🟢 настоящие, поднимаются в `docker compose` |
+| Processing workers | 🟢 реализованы: обработка картинки имитируется паузой 20 мс, варианты (thumb/medium/original) пишутся в БД |
+| API GW / LB | 🔵 его роль играют клиенты `cmd/bench` и `cmd/faultdemo`: ставят `x-user-id`, дедлайны, ретраи, Idempotency-Key |
+| Upload queue (SQS) | 🟡 мок: очередь внутри процесса с той же семантикой at-least-once |
+| S3 + CDN | 🟡 мок: pre-signed URL подписывается HMAC в формате S3, CDN-ссылки генерируются, сами байты не хранятся |
+
+### Загрузка картинки (FR1)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Client (через API GW)
+    participant S as Metadata Service
+    participant DB as PostgreSQL
+    participant S3 as S3 (mock)
+    participant Q as Upload queue (mock)
+    participant W as Worker
+
+    C->>S: CreateImage(meta) + Idempotency-Key
+    S->>DB: 1 tx: INSERT idempotency_keys + INSERT images (PENDING)
+    S-->>C: image_id + pre-signed upload_url
+    C->>S3: PUT bytes (мимо API)
+    C->>S: CompleteUpload(image_id)
+    S->>DB: PENDING → PROCESSING
+    S->>Q: publish job
+    S-->>C: 202 PROCESSING
+    Q->>W: job (at-least-once)
+    W->>DB: варианты + PROCESSING → READY
+    W->>S: invalidate cache image:{id}
+```
+
+### Чтение метаданных (FR2, горячий путь ~2 000 RPS)
+
+```mermaid
+sequenceDiagram
+    participant C as Client (deadline 300 ms, per try 100 ms)
+    participant S as Metadata Service
+    participant R as Redis
+    participant DB as PostgreSQL
+
+    C->>S: GetImage(id), grpc-timeout передаёт оставшийся дедлайн
+    S->>R: GET image:{id} (timeout 20 ms)
+    alt cache hit (~90 %)
+        R-->>S: image
+    else miss или Redis недоступен
+        S->>DB: SELECT (singleflight: 1 запрос на ключ)
+        DB-->>S: image или not found
+        S->>R: SET image:{id} TTL 1h ± jitter (not found → negative cache 60 s)
+    end
+    S->>R: HINCRBY views (best-effort)
+    S-->>C: image + CDN URLs
+    Note over R,DB: счётчики просмотров сбрасываются в image_stats раз в минуту
+```
+
+### Idempotency: ответ потерялся после commit
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Metadata Service
+    participant DB as PostgreSQL
+
+    C->>S: CreateImage, key=K
+    S->>DB: 1 tx: INSERT key K + image (id=42), COMMIT
+    S--xC: UNAVAILABLE (ответ потерян)
+    Note over C: backoff с full jitter, ключ тот же
+    C->>S: CreateImage, key=K (retry)
+    S->>DB: INSERT key K → ON CONFLICT → SELECT image 42
+    S-->>C: 200, image_id=42, idempotent-replayed: true
+    Note over C,DB: строка одна, дубликата нет (проверено в cmd/faultdemo)
+```
+
+### Решение о ретрае (клиентский interceptor / RoundTripper)
+
+```mermaid
+flowchart TD
+    A[Вызов упал] --> B{Код retryable?<br/>UNAVAILABLE, RESOURCE_EXHAUSTED,<br/>ABORTED, 502/503/429, per-try timeout}
+    B -- нет --> X[Вернуть ошибку]
+    B -- да --> C{Метод безопасен<br/>или есть Idempotency-Key?}
+    C -- нет --> X
+    C -- да --> D{Попыток меньше 3?}
+    D -- нет --> X
+    D -- да --> E{Есть токен в retry budget?<br/>retries ≤ 10 % вызовов}
+    E -- нет --> X
+    E -- да --> F{Backoff влезает<br/>в общий дедлайн?}
+    F -- нет --> X
+    F -- да --> G["Пауза: случайно 0…min(80 ms, 10 ms·2ⁿ)"] --> H[Повторить с тем же ключом]
+```
+
+### Жизненный цикл картинки
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING: CreateImage
+    PENDING --> PROCESSING: CompleteUpload (повтор = тот же 202)
+    PENDING --> EXPIRED: не загружена за 24 ч
+    PROCESSING --> READY: worker (только из PROCESSING)
+    PROCESSING --> FAILED: ошибка обработки
+    READY --> DELETED: DeleteImage (повтор = 204)
+    PENDING --> DELETED
+    PROCESSING --> DELETED
 ```
 
 ## Почему gRPC
