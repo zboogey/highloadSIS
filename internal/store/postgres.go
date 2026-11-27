@@ -6,9 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgconn/ctxwatch"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/ybray-almat/imagehost/internal/domain"
 	"github.com/ybray-almat/imagehost/migrations"
@@ -39,6 +43,9 @@ func NewPostgres(ctx context.Context, primaryURL, replicaURL string, maxConns in
 		cfg.ConnConfig.ConnectTimeout = 2 * time.Second
 		cfg.ConnConfig.RuntimeParams["statement_timeout"] = fmt.Sprint(stmtTimeout.Milliseconds())
 		cfg.ConnConfig.RuntimeParams["idle_in_transaction_session_timeout"] = "5000"
+		cfg.ConnConfig.BuildContextWatcherHandler = func(c *pgconn.PgConn) ctxwatch.Handler {
+			return &pgconn.CancelRequestContextWatcherHandler{Conn: c, DeadlineDelay: time.Second}
+		}
 		cctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
 		p, err := pgxpool.NewWithConfig(cctx, cfg)
@@ -57,12 +64,177 @@ func NewPostgres(ctx context.Context, primaryURL, replicaURL string, maxConns in
 			return nil, fmt.Errorf("replica: %w", err)
 		}
 	}
-	return &Postgres{primary: primary, replica: replica, QueryTimeout: stmtTimeout}, nil
+	return &Postgres{primary: primary, replica: replica, QueryTimeout: stmtTimeout + 50*time.Millisecond}, nil
 }
 
 func (p *Postgres) Migrate(ctx context.Context) error {
-	_, err := p.primary.Exec(ctx, migrations.InitSQL)
-	return err
+	return p.MigrateTo(ctx, 0)
+}
+
+func (p *Postgres) MigrateTo(ctx context.Context, target int) error {
+	for _, m := range migrations.All() {
+		if target > 0 && m.Version > target {
+			break
+		}
+		if err := p.applyMigration(ctx, m); err != nil {
+			return fmt.Errorf("migration %s: %w", m.Name, err)
+		}
+	}
+	return nil
+}
+
+func (p *Postgres) applyMigration(ctx context.Context, m migrations.Migration) error {
+	tx, err := p.primary.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer rollback(ctx, tx)
+	if _, err = tx.Exec(ctx, `SET LOCAL statement_timeout = 0`); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(7300001)`); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
+		version INT PRIMARY KEY, name TEXT NOT NULL, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())`); err != nil {
+		return err
+	}
+	var done bool
+	if err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM schema_migrations WHERE version=$1)`, m.Version).Scan(&done); err != nil {
+		return err
+	}
+	if done {
+		return tx.Commit(ctx)
+	}
+	if _, err = tx.Exec(ctx, m.SQL, pgx.QueryExecModeSimpleProtocol); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `INSERT INTO schema_migrations(version, name) VALUES ($1,$2)`, m.Version, m.Name); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func (p *Postgres) MaintainPartitions(ctx context.Context) ([]string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	tx, err := p.primary.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer rollback(ctx, tx)
+	if _, err = tx.Exec(ctx, `SET LOCAL lock_timeout = '2s'`); err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT action || ' ' || partition_name FROM idem_maintain(drop_expired => false)`)
+	if err != nil {
+		return nil, err
+	}
+	changes, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+
+	rows, err = p.primary.Query(ctx, `SELECT c.relname::text FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
+		WHERE i.inhparent = 'idempotency_keys'::regclass AND i.inhdetachpending`)
+	if err != nil {
+		return changes, err
+	}
+	pending, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return changes, err
+	}
+	for _, name := range pending {
+		if _, err := p.primary.Exec(ctx, `ALTER TABLE idempotency_keys DETACH PARTITION `+pgx.Identifier{name}.Sanitize()+` FINALIZE`); err != nil && !handledElsewhere(err) {
+			return changes, err
+		}
+	}
+
+	rows, err = p.primary.Query(ctx, `SELECT idem_expired_partitions()`)
+	if err != nil {
+		return changes, err
+	}
+	expired, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return changes, err
+	}
+	for _, name := range expired {
+		ident := pgx.Identifier{name}.Sanitize()
+		if _, err := p.primary.Exec(ctx, `ALTER TABLE idempotency_keys DETACH PARTITION `+ident+` CONCURRENTLY`); err != nil {
+			if handledElsewhere(err) {
+				continue
+			}
+			return changes, fmt.Errorf("detach %s: %w", name, err)
+		}
+		if _, err := p.primary.Exec(ctx, `DROP TABLE `+ident); err != nil {
+			if handledElsewhere(err) {
+				continue
+			}
+			return changes, fmt.Errorf("drop %s: %w", name, err)
+		}
+		changes = append(changes, "dropped "+name)
+	}
+	return changes, nil
+}
+
+func handledElsewhere(err error) bool {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) {
+		return false
+	}
+	return pgErr.Code == "42P01" || pgErr.Code == "55000"
+}
+
+func (p *Postgres) RunPartitionMaintainer(ctx context.Context, every time.Duration, onResult func([]string, error)) {
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for {
+		onResult(p.MaintainPartitions(ctx))
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
+func (p *Postgres) Prewarm(ctx context.Context) (int, error) {
+	pools := []*pgxpool.Pool{p.primary}
+	if p.replica != p.primary {
+		pools = append(pools, p.replica)
+	}
+	var (
+		mu       sync.Mutex
+		wg       sync.WaitGroup
+		held     []*pgxpool.Conn
+		firstErr error
+	)
+	for _, pool := range pools {
+		for range int(pool.Config().MaxConns) {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				c, err := pool.Acquire(ctx)
+				mu.Lock()
+				defer mu.Unlock()
+				if err != nil {
+					if firstErr == nil {
+						firstErr = err
+					}
+					return
+				}
+				held = append(held, c)
+			}()
+		}
+	}
+	wg.Wait()
+	for _, c := range held {
+		c.Release()
+	}
+	return len(held), firstErr
 }
 
 func (p *Postgres) Close() {
@@ -74,8 +246,14 @@ func (p *Postgres) Close() {
 
 // Truncate is used by the benchmark to start from a clean state.
 func (p *Postgres) Truncate(ctx context.Context) error {
-	_, err := p.primary.Exec(ctx, `TRUNCATE images, image_stats, idempotency_keys, albums RESTART IDENTITY`)
+	_, err := p.primary.Exec(ctx, `TRUNCATE images, image_stats, image_tags, idempotency_keys, albums RESTART IDENTITY`)
 	return err
+}
+
+func rollback(ctx context.Context, tx pgx.Tx) {
+	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+	defer cancel()
+	_ = tx.Rollback(rctx)
 }
 
 func (p *Postgres) qctx(ctx context.Context) (context.Context, context.CancelFunc) {
@@ -84,6 +262,8 @@ func (p *Postgres) qctx(ctx context.Context) (context.Context, context.CancelFun
 	}
 	return context.WithTimeout(ctx, p.QueryTimeout)
 }
+
+const AddViewsChunk = 500
 
 const imageCols = `i.image_id, i.public_id, i.owner_id, coalesce(i.album_id,0), i.status::text, i.privacy::text,
  i.title, i.description, i.tags, i.size_bytes, i.width, i.height, i.sha256, i.content_type, i.storage_key,
@@ -115,22 +295,27 @@ func getImageTx(ctx context.Context, q pgx.Tx, id int64) (*domain.Image, error) 
 	return scanImage(q.QueryRow(ctx, `SELECT `+imageCols+fromImages+` WHERE i.image_id=$1`, id))
 }
 
-// claimIdemKey records the key inside tx. If it already exists, the existing
-// row is returned (the INSERT waits on the unique index while a concurrent
-// duplicate is still in flight, so two racing retries never both execute).
 func claimIdemKey(ctx context.Context, tx pgx.Tx, k *domain.IdemKey) (existing int64, dup bool, err error) {
-	tag, err := tx.Exec(ctx, `INSERT INTO idempotency_keys(owner_id, idem_key, method, request_hash, resource_id)
-		VALUES ($1,$2,$3,$4,0) ON CONFLICT (owner_id, idem_key) DO NOTHING`, k.OwnerID, k.Key, k.Method, k.RequestHash)
-	if err != nil {
+	b := &pgx.Batch{}
+	b.Queue(`SELECT pg_advisory_xact_lock(hashtextextended($1::bigint::text || ':' || $2::text, 0))`, k.OwnerID, k.Key)
+	b.Queue(`SELECT method, request_hash, resource_id FROM idempotency_keys
+		WHERE owner_id=$1 AND idem_key=$2
+			AND created_at > now() - interval '24 hours' AND created_at < now() + interval '1 hour'
+		ORDER BY created_at DESC LIMIT 1`, k.OwnerID, k.Key)
+	br := tx.SendBatch(ctx, b)
+	if _, err = br.Exec(); err != nil {
+		br.Close()
 		return 0, false, err
-	}
-	if tag.RowsAffected() == 1 {
-		return 0, false, nil
 	}
 	var method string
 	var hash []byte
-	err = tx.QueryRow(ctx, `SELECT method, request_hash, resource_id FROM idempotency_keys
-		WHERE owner_id=$1 AND idem_key=$2`, k.OwnerID, k.Key).Scan(&method, &hash, &existing)
+	err = br.QueryRow().Scan(&method, &hash, &existing)
+	if cerr := br.Close(); err == nil && cerr != nil {
+		return 0, false, cerr
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, false, nil
+	}
 	if err != nil {
 		return 0, false, err
 	}
@@ -140,6 +325,25 @@ func claimIdemKey(ctx context.Context, tx pgx.Tx, k *domain.IdemKey) (existing i
 	return existing, true, nil
 }
 
+func recordIdemKey(ctx context.Context, tx pgx.Tx, k *domain.IdemKey, resourceID int64) error {
+	_, err := tx.Exec(ctx, `INSERT INTO idempotency_keys(owner_id, idem_key, method, request_hash, resource_id)
+		VALUES ($1,$2,$3,$4,$5)`, k.OwnerID, k.Key, k.Method, k.RequestHash, resourceID)
+	return err
+}
+
+const insertImageSQL = `WITH img AS (
+	INSERT INTO images(public_id, owner_id, album_id, status, privacy, title, description, tags,
+		size_bytes, sha256, content_type, storage_key, variants)
+	VALUES ($1,$2,$3,'PENDING',$4::image_privacy,$5,$6,$7,$8,$9,$10,$11,$12)
+	RETURNING image_id, version, created_at
+), st AS (
+	INSERT INTO image_stats(image_id) SELECT image_id FROM img
+), k AS (
+	INSERT INTO idempotency_keys(owner_id, idem_key, method, request_hash, resource_id)
+	SELECT $13::bigint, $14::text, $15::text, $16::bytea, image_id FROM img WHERE $14::text IS NOT NULL
+)
+SELECT image_id, version, created_at FROM img`
+
 func (p *Postgres) CreateImage(ctx context.Context, img *domain.Image, idem *domain.IdemKey) (*domain.Image, bool, error) {
 	ctx, cancel := p.qctx(ctx)
 	defer cancel()
@@ -147,8 +351,9 @@ func (p *Postgres) CreateImage(ctx context.Context, img *domain.Image, idem *dom
 	if err != nil {
 		return nil, false, err
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck
+	defer rollback(ctx, tx)
 
+	var idemOwner, idemKey, idemMethod, idemHash any
 	if idem != nil {
 		existing, dup, err := claimIdemKey(ctx, tx, idem)
 		if err != nil {
@@ -161,30 +366,20 @@ func (p *Postgres) CreateImage(ctx context.Context, img *domain.Image, idem *dom
 			}
 			return out, true, tx.Commit(ctx)
 		}
+		idemOwner, idemKey, idemMethod, idemHash = idem.OwnerID, idem.Key, idem.Method, idem.RequestHash
 	}
 	variants, _ := json.Marshal(img.Variants)
 	var albumID any
 	if img.AlbumID != 0 {
 		albumID = img.AlbumID
 	}
-	err = tx.QueryRow(ctx, `INSERT INTO images(public_id, owner_id, album_id, status, privacy, title, description, tags,
-		size_bytes, sha256, content_type, storage_key, variants)
-		VALUES ($1,$2,$3,'PENDING',$4::image_privacy,$5,$6,$7,$8,$9,$10,$11,$12)
-		RETURNING image_id, version, created_at`,
+	err = tx.QueryRow(ctx, insertImageSQL,
 		img.PublicID, img.OwnerID, albumID, string(img.Privacy), img.Title, img.Description, img.Tags,
-		img.SizeBytes, img.SHA256, img.ContentType, img.StorageKey, variants).
+		img.SizeBytes, img.SHA256, img.ContentType, img.StorageKey, variants,
+		idemOwner, idemKey, idemMethod, idemHash).
 		Scan(&img.ImageID, &img.Version, &img.CreatedAt)
 	if err != nil {
 		return nil, false, err
-	}
-	if _, err = tx.Exec(ctx, `INSERT INTO image_stats(image_id) VALUES ($1)`, img.ImageID); err != nil {
-		return nil, false, err
-	}
-	if idem != nil {
-		if _, err = tx.Exec(ctx, `UPDATE idempotency_keys SET resource_id=$3 WHERE owner_id=$1 AND idem_key=$2`,
-			idem.OwnerID, idem.Key, img.ImageID); err != nil {
-			return nil, false, err
-		}
 	}
 	img.Status = domain.StatusPending
 	return img, false, tx.Commit(ctx)
@@ -203,7 +398,7 @@ func (p *Postgres) UpdateImage(ctx context.Context, id, owner int64, patch domai
 	if err != nil {
 		return nil, false, err
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck
+	defer rollback(ctx, tx)
 
 	if idem != nil {
 		_, dup, err := claimIdemKey(ctx, tx, idem)
@@ -256,8 +451,7 @@ func (p *Postgres) UpdateImage(ctx context.Context, id, owner int64, patch domai
 		return nil, false, err
 	}
 	if idem != nil {
-		if _, err = tx.Exec(ctx, `UPDATE idempotency_keys SET resource_id=$3 WHERE owner_id=$1 AND idem_key=$2`,
-			idem.OwnerID, idem.Key, id); err != nil {
+		if err = recordIdemKey(ctx, tx, idem, id); err != nil {
 			return nil, false, err
 		}
 	}
@@ -275,7 +469,7 @@ func (p *Postgres) MarkProcessing(ctx context.Context, id, owner int64) (*domain
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck
+	defer rollback(ctx, tx)
 	var curOwner int64
 	var status string
 	err = tx.QueryRow(ctx, `SELECT owner_id, status::text FROM images WHERE image_id=$1 FOR UPDATE`, id).Scan(&curOwner, &status)
@@ -344,24 +538,31 @@ func (p *Postgres) ListByOwner(ctx context.Context, owner int64, includePrivate 
 		args = append(args, after.CreatedAt, after.ImageID)
 	}
 	q += fmt.Sprintf(` ORDER BY i.created_at DESC, i.image_id DESC LIMIT %d`, limit)
-	return p.list(ctx, q, args...)
+	pool := p.replica
+	if includePrivate {
+		pool = p.primary
+	}
+	return p.list(ctx, pool, q, args...)
 }
 
 func (p *Postgres) ListByTag(ctx context.Context, tag string, after *domain.Cursor, limit int) ([]*domain.Image, error) {
 	ctx, cancel := p.qctx(ctx)
 	defer cancel()
-	q := `SELECT ` + imageCols + fromImages + ` WHERE i.tags @> ARRAY[$1]::text[] AND i.status='READY' AND i.privacy='PUBLIC'`
+	q := `SELECT ` + imageCols + ` FROM image_tags t
+		JOIN images i ON i.image_id = t.image_id
+		LEFT JOIN image_stats s ON s.image_id = i.image_id
+		WHERE t.tag = $1 AND i.status='READY' AND i.privacy='PUBLIC'`
 	args := []any{tag}
 	if after != nil {
-		q += ` AND (i.created_at, i.image_id) < ($2, $3)`
+		q += ` AND (t.created_at, t.image_id) < ($2, $3)`
 		args = append(args, after.CreatedAt, after.ImageID)
 	}
-	q += fmt.Sprintf(` ORDER BY i.created_at DESC, i.image_id DESC LIMIT %d`, limit)
-	return p.list(ctx, q, args...)
+	q += fmt.Sprintf(` ORDER BY t.created_at DESC, t.image_id DESC LIMIT %d`, limit)
+	return p.list(ctx, p.replica, q, args...)
 }
 
-func (p *Postgres) list(ctx context.Context, q string, args ...any) ([]*domain.Image, error) {
-	rows, err := p.replica.Query(ctx, q, args...)
+func (p *Postgres) list(ctx context.Context, pool *pgxpool.Pool, q string, args ...any) ([]*domain.Image, error) {
+	rows, err := pool.Query(ctx, q, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -382,12 +583,19 @@ func (p *Postgres) AddViews(ctx context.Context, deltas map[int64]int64) error {
 		return nil
 	}
 	ids := make([]int64, 0, len(deltas))
-	ns := make([]int64, 0, len(deltas))
-	for id, n := range deltas {
+	for id := range deltas {
 		ids = append(ids, id)
-		ns = append(ns, n)
 	}
-	_, err := p.primary.Exec(ctx, `UPDATE image_stats s SET view_count = s.view_count + d.n
-		FROM unnest($1::bigint[], $2::bigint[]) AS d(id, n) WHERE s.image_id = d.id`, ids, ns)
-	return err
+	slices.Sort(ids)
+	for chunk := range slices.Chunk(ids, AddViewsChunk) {
+		ns := make([]int64, len(chunk))
+		for i, id := range chunk {
+			ns[i] = deltas[id]
+		}
+		if _, err := p.primary.Exec(ctx, `UPDATE image_stats s SET view_count = s.view_count + d.n
+		FROM unnest($1::bigint[], $2::bigint[]) AS d(id, n) WHERE s.image_id = d.id`, chunk, ns); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -1,4 +1,4 @@
-# ---- build: all three binaries ----
+# ---- build: all binaries ----
 FROM golang:1.24 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -6,11 +6,12 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -o /out/server ./cmd/server \
  && CGO_ENABLED=0 go build -o /out/bench ./cmd/bench \
- && CGO_ENABLED=0 go build -o /out/faultdemo ./cmd/faultdemo
+ && CGO_ENABLED=0 go build -o /out/faultdemo ./cmd/faultdemo \
+ && CGO_ENABLED=0 go build -o /out/dbbench ./cmd/dbbench
 
-# ---- tools: bench + faultdemo (alpine: needs sh for `tee` into results/) ----
+# ---- tools: bench + faultdemo + dbbench (alpine: needs sh for `tee` into results/) ----
 FROM alpine:3.20 AS tools
-COPY --from=build /out/bench /out/faultdemo /usr/local/bin/
+COPY --from=build /out/bench /out/faultdemo /out/dbbench /usr/local/bin/
 WORKDIR /results
 
 # ---- server (default target) ----

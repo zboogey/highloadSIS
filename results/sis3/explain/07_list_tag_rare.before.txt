@@ -1,0 +1,40 @@
+-- 07_list_tag_rare (before)
+-- Long-tail tag 'tag200' (~3.8k images), page 1
+
+SELECT i.image_id, i.public_id, i.owner_id, coalesce(i.album_id,0), i.status::text, i.privacy::text,
+ i.title, i.description, i.tags, i.size_bytes, i.width, i.height, i.sha256, i.content_type, i.storage_key,
+ i.variants, i.version, i.created_at, coalesce(s.view_count,0) FROM images i LEFT JOIN image_stats s ON s.image_id = i.image_id
+ WHERE i.tags @> ARRAY['tag200']::text[] AND i.status = 'READY' AND i.privacy = 'PUBLIC'
+ ORDER BY i.created_at DESC, i.image_id DESC LIMIT 20;
+
+Limit  (cost=14097.60..14224.97 rows=20 width=813) (actual time=70.767..74.764 rows=20 loops=1)
+  Buffers: shared hit=3836
+  ->  Nested Loop Left Join  (cost=14097.60..32242.16 rows=2849 width=813) (actual time=70.765..74.759 rows=20 loops=1)
+        Buffers: shared hit=3836
+        ->  Gather Merge  (cost=14097.17..14428.98 rows=2849 width=749) (actual time=70.731..74.633 rows=20 loops=1)
+              Workers Planned: 2
+              Workers Launched: 2
+              Buffers: shared hit=3756
+              ->  Sort  (cost=13097.15..13100.11 rows=1187 width=749) (actual time=19.361..19.363 rows=7 loops=3)
+                    Sort Key: i.created_at DESC, i.image_id DESC
+                    Sort Method: quicksort  Memory: 2267kB
+                    Buffers: shared hit=3756
+                    Worker 0:  Sort Method: quicksort  Memory: 25kB
+                    Worker 1:  Sort Method: quicksort  Memory: 25kB
+                    ->  Parallel Bitmap Heap Scan on images i  (cost=49.34..13036.53 rows=1187 width=749) (actual time=0.674..4.696 rows=929 loops=3)
+                          Recheck Cond: (tags @> '{tag200}'::text[])
+                          Filter: ((status = 'READY'::image_status) AND (privacy = 'PUBLIC'::image_privacy))
+                          Rows Removed by Filter: 331
+                          Heap Blocks: exact=3720
+                          Buffers: shared hit=3726
+                          ->  Bitmap Index Scan on images_tags_gin  (cost=0.00..48.63 rows=3867 width=0) (actual time=1.273..1.274 rows=3780 loops=1)
+                                Index Cond: (tags @> '{tag200}'::text[])
+                                Buffers: shared hit=6
+        ->  Index Scan using image_stats_pkey on image_stats s  (cost=0.42..6.24 rows=1 width=16) (actual time=0.005..0.005 rows=1 loops=20)
+              Index Cond: (image_id = i.image_id)
+              Buffers: shared hit=80
+Settings: effective_cache_size = '2GB'
+Planning:
+  Buffers: shared hit=37
+Planning Time: 0.517 ms
+Execution Time: 75.067 ms

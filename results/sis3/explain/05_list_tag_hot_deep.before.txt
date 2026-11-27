@@ -1,0 +1,51 @@
+-- 05_list_tag_hot_deep (before)
+-- Hot tag, deep keyset page (cursor 200 days back)
+
+SELECT i.image_id, i.public_id, i.owner_id, coalesce(i.album_id,0), i.status::text, i.privacy::text,
+ i.title, i.description, i.tags, i.size_bytes, i.width, i.height, i.sha256, i.content_type, i.storage_key,
+ i.variants, i.version, i.created_at, coalesce(s.view_count,0) FROM images i LEFT JOIN image_stats s ON s.image_id = i.image_id
+ WHERE i.tags @> ARRAY['nature']::text[] AND i.status = 'READY' AND i.privacy = 'PUBLIC' AND (i.created_at, i.image_id) < (now() - interval '200 days', 9223372036854775807)
+ ORDER BY i.created_at DESC, i.image_id DESC LIMIT 20;
+
+Limit  (cost=123331.82..123352.22 rows=20 width=813) (actual time=1225.788..1289.015 rows=20 loops=1)
+  Buffers: shared hit=203 read=93269, temp read=1485 written=6835
+  I/O Timings: shared read=964.936, temp read=6.463 write=32.519
+  ->  Nested Loop Left Join  (cost=123331.82..197041.51 rows=72247 width=813) (actual time=1213.968..1277.191 rows=20 loops=1)
+        Buffers: shared hit=203 read=93269, temp read=1485 written=6835
+        I/O Timings: shared read=964.936, temp read=6.463 write=32.519
+        ->  Gather Merge  (cost=123331.39..131745.75 rows=72247 width=749) (actual time=1213.875..1277.036 rows=20 loops=1)
+              Workers Planned: 2
+              Workers Launched: 2
+              Buffers: shared hit=123 read=93269, temp read=1485 written=6835
+              I/O Timings: shared read=964.936, temp read=6.463 write=32.519
+              ->  Sort  (cost=122331.37..122406.62 rows=30103 width=749) (actual time=1137.166..1137.198 rows=61 loops=3)
+                    Sort Key: i.created_at DESC, i.image_id DESC
+                    Sort Method: external merge  Disk: 18784kB
+                    Buffers: shared hit=123 read=93269, temp read=1485 written=6835
+                    I/O Timings: shared read=964.936, temp read=6.463 write=32.519
+                    Worker 0:  Sort Method: external merge  Disk: 16792kB
+                    Worker 1:  Sort Method: external merge  Disk: 19008kB
+                    ->  Parallel Bitmap Heap Scan on images i  (cost=1536.19..110110.06 rows=30103 width=749) (actual time=109.702..1067.988 rows=23804 loops=3)
+                          Recheck Cond: (tags @> '{nature}'::text[])
+                          Rows Removed by Index Recheck: 82953
+                          Filter: ((status = 'READY'::image_status) AND (privacy = 'PUBLIC'::image_privacy) AND (ROW(created_at, image_id) < ROW((now() - '200 days'::interval), '9223372036854775807'::bigint)))
+                          Rows Removed by Filter: 52963
+                          Heap Blocks: exact=23011 lossy=13079
+                          Buffers: shared hit=93 read=93269
+                          I/O Timings: shared read=964.936
+                          ->  Bitmap Index Scan on images_tags_gin  (cost=0.00..1518.13 rows=231767 width=0) (actual time=125.549..125.550 rows=230303 loops=1)
+                                Index Cond: (tags @> '{nature}'::text[])
+                                Buffers: shared hit=1 read=47
+                                I/O Timings: shared read=0.446
+        ->  Index Scan using image_stats_pkey on image_stats s  (cost=0.42..0.89 rows=1 width=16) (actual time=0.003..0.003 rows=1 loops=20)
+              Index Cond: (image_id = i.image_id)
+              Buffers: shared hit=80
+Settings: effective_cache_size = '2GB'
+Planning:
+  Buffers: shared hit=37
+Planning Time: 0.512 ms
+JIT:
+  Functions: 24
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 2.999 ms, Inlining 0.000 ms, Optimization 2.033 ms, Emission 72.284 ms, Total 77.316 ms
+Execution Time: 1293.924 ms

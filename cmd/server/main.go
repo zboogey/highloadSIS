@@ -51,6 +51,7 @@ func main() {
 		faultMatch = flag.String("fault-methods", "", "only inject on methods containing this")
 		flushEvery = flag.Duration("view-flush", time.Minute, "view counter flush interval")
 		workers    = flag.Int("workers", 16, "processing workers")
+		partEvery  = flag.Duration("partition-maint", time.Hour, "idempotency_keys partition create/drop interval")
 		verbose    = flag.Bool("v", false, "debug logs")
 		probe      = flag.Bool("healthcheck", false, "probe the local REST /healthz and exit (Docker HEALTHCHECK; distroless has no curl)")
 	)
@@ -88,6 +89,15 @@ func main() {
 			os.Exit(1)
 		}
 		st = pg
+		go pg.RunPartitionMaintainer(ctx, *partEvery, func(changes []string, err error) {
+			if err != nil {
+				log.Warn("partition maintenance", "err", err)
+				return
+			}
+			if len(changes) > 0 {
+				log.Info("partition maintenance", "changes", changes)
+			}
+		})
 	}
 	defer st.Close()
 

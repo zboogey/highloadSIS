@@ -1,0 +1,609 @@
+[
+  {
+    "config": "direct (pgx pool per instance)",
+    "instances": 5,
+    "pool_per_instance": 32,
+    "client_conns": 160,
+    "connections_opened": 160,
+    "primary_backends_max": 161,
+    "throughput_rps": 1821,
+    "error_pct": 19.83,
+    "error_kinds_total": {
+      "timeout": 27022
+    },
+    "median": [
+      {
+        "op": "get",
+        "count": 25382,
+        "errors": 6356,
+        "rps": 1269.1,
+        "p50_ms": 3.71,
+        "p95_ms": 26.59,
+        "p99_ms": 64.35,
+        "max_ms": 303.43,
+        "error_sample": "context deadline exceeded"
+      },
+      {
+        "op": "list_owner",
+        "count": 7355,
+        "errors": 1803,
+        "rps": 367.8,
+        "p50_ms": 10.1,
+        "p95_ms": 57.21,
+        "p99_ms": 106.88,
+        "max_ms": 298.96,
+        "error_sample": "context deadline exceeded"
+      },
+      {
+        "op": "list_tag",
+        "count": 3652,
+        "errors": 865,
+        "rps": 182.6,
+        "p50_ms": 11.24,
+        "p95_ms": 62.01,
+        "p99_ms": 131.67,
+        "max_ms": 326.96,
+        "error_sample": "context deadline exceeded"
+      }
+    ],
+    "reps": [
+      [
+        {
+          "op": "get",
+          "count": 15886,
+          "errors": 6356,
+          "rps": 794.3,
+          "p50_ms": 5.1,
+          "p95_ms": 39.51,
+          "p99_ms": 188.03,
+          "max_ms": 301.96,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_owner",
+          "count": 4428,
+          "errors": 1804,
+          "rps": 221.4,
+          "p50_ms": 15.42,
+          "p95_ms": 77.47,
+          "p99_ms": 165.03,
+          "max_ms": 300.44,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_tag",
+          "count": 2209,
+          "errors": 880,
+          "rps": 110.5,
+          "p50_ms": 17.59,
+          "p95_ms": 95.21,
+          "p99_ms": 185.34,
+          "max_ms": 298.84,
+          "error_sample": "context deadline exceeded"
+        }
+      ],
+      [
+        {
+          "op": "get",
+          "count": 25650,
+          "errors": 6367,
+          "rps": 1282.5,
+          "p50_ms": 3.71,
+          "p95_ms": 24.09,
+          "p99_ms": 51.67,
+          "max_ms": 303.43,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_owner",
+          "count": 7460,
+          "errors": 1768,
+          "rps": 373,
+          "p50_ms": 10.1,
+          "p95_ms": 57.21,
+          "p99_ms": 106.88,
+          "max_ms": 298.96,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_tag",
+          "count": 3652,
+          "errors": 834,
+          "rps": 182.6,
+          "p50_ms": 11.24,
+          "p95_ms": 62.01,
+          "p99_ms": 131.67,
+          "max_ms": 326.96,
+          "error_sample": "context deadline exceeded"
+        }
+      ],
+      [
+        {
+          "op": "get",
+          "count": 25382,
+          "errors": 6345,
+          "rps": 1269.1,
+          "p50_ms": 3.5,
+          "p95_ms": 26.59,
+          "p99_ms": 64.35,
+          "max_ms": 330.04,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_owner",
+          "count": 7355,
+          "errors": 1803,
+          "rps": 367.8,
+          "p50_ms": 9.8,
+          "p95_ms": 51.22,
+          "p99_ms": 102.71,
+          "max_ms": 296.05,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_tag",
+          "count": 3686,
+          "errors": 865,
+          "rps": 184.3,
+          "p50_ms": 10.71,
+          "p95_ms": 57.2,
+          "p99_ms": 115.56,
+          "max_ms": 359.34,
+          "error_sample": "context deadline exceeded"
+        }
+      ]
+    ]
+  },
+  {
+    "config": "PgBouncer transaction pool",
+    "instances": 5,
+    "pool_per_instance": 32,
+    "client_conns": 160,
+    "connections_opened": 160,
+    "primary_backends_max": 16,
+    "throughput_rps": 3953,
+    "error_pct": 0,
+    "error_kinds_total": {},
+    "median": [
+      {
+        "op": "get",
+        "count": 55299,
+        "errors": 0,
+        "rps": 2765,
+        "p50_ms": 37.17,
+        "p95_ms": 77.31,
+        "p99_ms": 106.89,
+        "max_ms": 226.93
+      },
+      {
+        "op": "list_owner",
+        "count": 15814,
+        "errors": 0,
+        "rps": 790.7,
+        "p50_ms": 40.21,
+        "p95_ms": 82.14,
+        "p99_ms": 112.52,
+        "max_ms": 233.27
+      },
+      {
+        "op": "list_tag",
+        "count": 7962,
+        "errors": 0,
+        "rps": 398.1,
+        "p50_ms": 40.99,
+        "p95_ms": 85.27,
+        "p99_ms": 114.07,
+        "max_ms": 226.32
+      }
+    ],
+    "reps": [
+      [
+        {
+          "op": "get",
+          "count": 55664,
+          "errors": 0,
+          "rps": 2783.2,
+          "p50_ms": 36.29,
+          "p95_ms": 77.31,
+          "p99_ms": 110.49,
+          "max_ms": 226.93
+        },
+        {
+          "op": "list_owner",
+          "count": 15972,
+          "errors": 0,
+          "rps": 798.6,
+          "p50_ms": 40.03,
+          "p95_ms": 81.82,
+          "p99_ms": 118,
+          "max_ms": 233.27
+        },
+        {
+          "op": "list_tag",
+          "count": 7968,
+          "errors": 0,
+          "rps": 398.4,
+          "p50_ms": 40.63,
+          "p95_ms": 86.44,
+          "p99_ms": 117.56,
+          "max_ms": 226.32
+        }
+      ],
+      [
+        {
+          "op": "get",
+          "count": 55299,
+          "errors": 0,
+          "rps": 2765,
+          "p50_ms": 37.17,
+          "p95_ms": 77.03,
+          "p99_ms": 106.89,
+          "max_ms": 263.59
+        },
+        {
+          "op": "list_owner",
+          "count": 15814,
+          "errors": 0,
+          "rps": 790.7,
+          "p50_ms": 40.21,
+          "p95_ms": 82.14,
+          "p99_ms": 112.52,
+          "max_ms": 249.81
+        },
+        {
+          "op": "list_tag",
+          "count": 7962,
+          "errors": 0,
+          "rps": 398.1,
+          "p50_ms": 40.99,
+          "p95_ms": 83.15,
+          "p99_ms": 114.07,
+          "max_ms": 272.93
+        }
+      ],
+      [
+        {
+          "op": "get",
+          "count": 54350,
+          "errors": 0,
+          "rps": 2717.5,
+          "p50_ms": 37.88,
+          "p95_ms": 78.37,
+          "p99_ms": 105.96,
+          "max_ms": 197.31
+        },
+        {
+          "op": "list_owner",
+          "count": 15613,
+          "errors": 0,
+          "rps": 780.7,
+          "p50_ms": 41.33,
+          "p95_ms": 82.34,
+          "p99_ms": 110.54,
+          "max_ms": 173.82
+        },
+        {
+          "op": "list_tag",
+          "count": 7788,
+          "errors": 0,
+          "rps": 389.4,
+          "p50_ms": 42.1,
+          "p95_ms": 85.27,
+          "p99_ms": 113.96,
+          "max_ms": 178.59
+        }
+      ]
+    ]
+  },
+  {
+    "config": "direct (pgx pool per instance)",
+    "instances": 10,
+    "pool_per_instance": 32,
+    "client_conns": 320,
+    "connections_opened": 182,
+    "prewarm_error": "failed to connect to `user=imagehost database=bench_sis3`: 127.0.0.1:5432 (localhost): server error: FATAL: sorry, too many clients already (SQLSTATE 53300)",
+    "primary_backends_max": 198,
+    "throughput_rps": 1473,
+    "error_pct": 39.39,
+    "error_kinds_total": {
+      "timeout": 54813
+    },
+    "median": [
+      {
+        "op": "get",
+        "count": 20623,
+        "errors": 12825,
+        "rps": 1031.2,
+        "p50_ms": 6.84,
+        "p95_ms": 55.14,
+        "p99_ms": 159.89,
+        "max_ms": 346.04,
+        "error_sample": "context deadline exceeded"
+      },
+      {
+        "op": "list_owner",
+        "count": 5932,
+        "errors": 3738,
+        "rps": 296.6,
+        "p50_ms": 21.49,
+        "p95_ms": 126.68,
+        "p99_ms": 218.52,
+        "max_ms": 308.93,
+        "error_sample": "context deadline exceeded"
+      },
+      {
+        "op": "list_tag",
+        "count": 2913,
+        "errors": 1824,
+        "rps": 145.7,
+        "p50_ms": 28.05,
+        "p95_ms": 151.17,
+        "p99_ms": 250.82,
+        "max_ms": 299.57,
+        "error_sample": "context deadline exceeded"
+      }
+    ],
+    "reps": [
+      [
+        {
+          "op": "get",
+          "count": 19919,
+          "errors": 12825,
+          "rps": 996,
+          "p50_ms": 6.84,
+          "p95_ms": 55.14,
+          "p99_ms": 211.18,
+          "max_ms": 318.18,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_owner",
+          "count": 5580,
+          "errors": 3738,
+          "rps": 279,
+          "p50_ms": 21.49,
+          "p95_ms": 126.68,
+          "p99_ms": 218.52,
+          "max_ms": 299.42,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_tag",
+          "count": 2793,
+          "errors": 1824,
+          "rps": 139.7,
+          "p50_ms": 28.18,
+          "p95_ms": 151.17,
+          "p99_ms": 250.82,
+          "max_ms": 299.56,
+          "error_sample": "context deadline exceeded"
+        }
+      ],
+      [
+        {
+          "op": "get",
+          "count": 20623,
+          "errors": 13520,
+          "rps": 1031.2,
+          "p50_ms": 4.2,
+          "p95_ms": 36.24,
+          "p99_ms": 159.89,
+          "max_ms": 361.54,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_owner",
+          "count": 5932,
+          "errors": 3750,
+          "rps": 296.6,
+          "p50_ms": 10.07,
+          "p95_ms": 67.04,
+          "p99_ms": 178.35,
+          "max_ms": 308.93,
+          "error_sample": "timeout: context deadline exceeded"
+        },
+        {
+          "op": "list_tag",
+          "count": 2913,
+          "errors": 1902,
+          "rps": 145.7,
+          "p50_ms": 11.05,
+          "p95_ms": 76.36,
+          "p99_ms": 183.68,
+          "max_ms": 299.57,
+          "error_sample": "context deadline exceeded"
+        }
+      ],
+      [
+        {
+          "op": "get",
+          "count": 27560,
+          "errors": 12019,
+          "rps": 1378,
+          "p50_ms": 9.02,
+          "p95_ms": 60.21,
+          "p99_ms": 114.95,
+          "max_ms": 346.04,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_owner",
+          "count": 7838,
+          "errors": 3466,
+          "rps": 391.9,
+          "p50_ms": 25.03,
+          "p95_ms": 147.53,
+          "p99_ms": 224.13,
+          "max_ms": 316.26,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_tag",
+          "count": 3852,
+          "errors": 1769,
+          "rps": 192.6,
+          "p50_ms": 28.05,
+          "p95_ms": 156.52,
+          "p99_ms": 251.49,
+          "max_ms": 309.67,
+          "error_sample": "context deadline exceeded"
+        }
+      ]
+    ]
+  },
+  {
+    "config": "PgBouncer transaction pool",
+    "instances": 10,
+    "pool_per_instance": 32,
+    "client_conns": 320,
+    "connections_opened": 320,
+    "primary_backends_max": 16,
+    "throughput_rps": 0,
+    "error_pct": 100,
+    "error_kinds_total": {
+      "timeout": 50368
+    },
+    "median": [
+      {
+        "op": "get",
+        "count": 0,
+        "errors": 12098,
+        "rps": 0,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0,
+        "max_ms": 0,
+        "error_sample": "context deadline exceeded"
+      },
+      {
+        "op": "list_owner",
+        "count": 0,
+        "errors": 3350,
+        "rps": 0,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0,
+        "max_ms": 0,
+        "error_sample": "context deadline exceeded"
+      },
+      {
+        "op": "list_tag",
+        "count": 0,
+        "errors": 1696,
+        "rps": 0,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0,
+        "max_ms": 0,
+        "error_sample": "context deadline exceeded"
+      }
+    ],
+    "reps": [
+      [
+        {
+          "op": "get",
+          "count": 5938,
+          "errors": 11012,
+          "rps": 296.9,
+          "p50_ms": 67.68,
+          "p95_ms": 217.84,
+          "p99_ms": 274.41,
+          "max_ms": 382.1,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_owner",
+          "count": 1660,
+          "errors": 3143,
+          "rps": 83,
+          "p50_ms": 73.03,
+          "p95_ms": 208.82,
+          "p99_ms": 271.63,
+          "max_ms": 307.52,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_tag",
+          "count": 837,
+          "errors": 1596,
+          "rps": 41.9,
+          "p50_ms": 74.71,
+          "p95_ms": 227.01,
+          "p99_ms": 274.93,
+          "max_ms": 301.14,
+          "error_sample": "context deadline exceeded"
+        }
+      ],
+      [
+        {
+          "op": "get",
+          "count": 0,
+          "errors": 12098,
+          "rps": 0,
+          "p50_ms": 0,
+          "p95_ms": 0,
+          "p99_ms": 0,
+          "max_ms": 0,
+          "error_sample": "timeout: context deadline exceeded"
+        },
+        {
+          "op": "list_owner",
+          "count": 0,
+          "errors": 3350,
+          "rps": 0,
+          "p50_ms": 0,
+          "p95_ms": 0,
+          "p99_ms": 0,
+          "max_ms": 0,
+          "error_sample": "timeout: context deadline exceeded"
+        },
+        {
+          "op": "list_tag",
+          "count": 0,
+          "errors": 1696,
+          "rps": 0,
+          "p50_ms": 0,
+          "p95_ms": 0,
+          "p99_ms": 0,
+          "max_ms": 0,
+          "error_sample": "context deadline exceeded"
+        }
+      ],
+      [
+        {
+          "op": "get",
+          "count": 0,
+          "errors": 12140,
+          "rps": 0,
+          "p50_ms": 0,
+          "p95_ms": 0,
+          "p99_ms": 0,
+          "max_ms": 0,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_owner",
+          "count": 0,
+          "errors": 3532,
+          "rps": 0,
+          "p50_ms": 0,
+          "p95_ms": 0,
+          "p99_ms": 0,
+          "max_ms": 0,
+          "error_sample": "timeout: context deadline exceeded"
+        },
+        {
+          "op": "list_tag",
+          "count": 0,
+          "errors": 1801,
+          "rps": 0,
+          "p50_ms": 0,
+          "p95_ms": 0,
+          "p99_ms": 0,
+          "max_ms": 0,
+          "error_sample": "timeout: context deadline exceeded"
+        }
+      ]
+    ]
+  }
+]

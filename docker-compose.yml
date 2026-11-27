@@ -7,7 +7,8 @@
 #   docker compose down -v                           # stop and wipe data
 
 x-server-env: &server-env
-  DATABASE_URL: postgres://imagehost:imagehost@postgres:5432/imagehost?sslmode=disable
+  DATABASE_URL: postgres://imagehost:imagehost@pgbouncer:6432/imagehost?sslmode=disable
+  DATABASE_REPLICA_URL: postgres://imagehost:imagehost@pgbouncer:6432/imagehost_ro?sslmode=disable
   REDIS_ADDR: redis:6379
 
 services:
@@ -17,13 +18,59 @@ services:
       POSTGRES_USER: imagehost
       POSTGRES_PASSWORD: imagehost
       POSTGRES_DB: imagehost
-    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "max_connections=200"]
+    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "max_connections=200", "-c", "effective_cache_size=2GB",
+              "-c", "wal_level=replica", "-c", "max_wal_senders=10", "-c", "max_replication_slots=10",
+              "-c", "max_wal_size=4GB", "-c", "wal_compression=on", "-c", "track_io_timing=on",
+              "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
+    cpus: ${PG_CPUS:-1.0}
+    shm_size: 1g
     ports: ["5432:5432"]
-    volumes: [pgdata:/var/lib/postgresql/data]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U imagehost"]
       interval: 2s
       retries: 30
+
+  postgres-replica:
+    image: postgres:16
+    environment:
+      PGDATA: /var/lib/postgresql/data
+      PRIMARY_HOST: postgres
+      PRIMARY_USER: imagehost
+      PRIMARY_PASSWORD: imagehost
+      REPLICATION_PASSWORD: replicator
+    entrypoint: ["/replica-entrypoint.sh"]
+    command: ["-c", "shared_buffers=512MB", "-c", "max_connections=200", "-c", "effective_cache_size=2GB",
+              "-c", "hot_standby=on", "-c", "hot_standby_feedback=on", "-c", "max_wal_senders=10",
+              "-c", "max_replication_slots=10", "-c", "track_io_timing=on"]
+    cpus: ${PG_CPUS:-1.0}
+    shm_size: 1g
+    ports: ["${REPLICA_PORT:-55433}:5432"]
+    volumes:
+      - pgreplica:/var/lib/postgresql/data
+      - ./docker/postgres/replica-entrypoint.sh:/replica-entrypoint.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U imagehost -d imagehost && psql -U imagehost -d imagehost -tAc 'select pg_is_in_recovery()' | grep -q t"]
+      interval: 2s
+      retries: 120
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    volumes:
+      - ./docker/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./docker/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro
+    ports: ["6432:6432"]
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 6432"]
+      interval: 2s
+      retries: 30
+    depends_on:
+      postgres: { condition: service_healthy }
+      postgres-replica: { condition: service_healthy }
 
   redis:
     image: redis:7
@@ -38,12 +85,12 @@ services:
   server:
     build: { context: ., target: server }
     pull_policy: build
-    image: imagehost/server:sis2
+    image: imagehost/server:sis3
     environment: *server-env
     ports: ["9090:9090", "8080:8080"]
     restart: unless-stopped
     depends_on:
-      postgres: { condition: service_healthy }
+      pgbouncer: { condition: service_healthy }
       redis: { condition: service_healthy }
 
   # ---------- tools (not started by `up`, run on demand) ----------
@@ -52,6 +99,10 @@ services:
     profiles: [tools]
     image: golang:1.24
     working_dir: /src
+    environment:
+      TEST_DATABASE_URL: postgres://imagehost:imagehost@postgres:5432/imagehost?sslmode=disable
+    depends_on:
+      postgres: { condition: service_healthy }
     volumes:
       - .:/src
       - gocache:/root/go/pkg/mod
@@ -62,7 +113,7 @@ services:
     profiles: [tools]
     build: { context: ., target: tools }
     pull_policy: build
-    image: imagehost/tools:sis2
+    image: imagehost/tools:sis3
     volumes: [./results:/results]
     depends_on:
       server: { condition: service_healthy }
@@ -73,10 +124,28 @@ services:
         -seed 20000 -duration 10s -warmup 3s -settle 15s -reps 3
         -out /results/bench_results.json 2>&1 | tee /results/bench_log.txt
 
+  dbbench:
+    profiles: [tools]
+    build: { context: ., target: tools }
+    pull_policy: build
+    image: imagehost/tools:sis3
+    environment:
+      DBBENCH_ARGS: ${DBBENCH_ARGS:-all}
+    volumes: [./results:/results]
+    depends_on:
+      postgres: { condition: service_healthy }
+      postgres-replica: { condition: service_healthy }
+      pgbouncer: { condition: service_healthy }
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        mkdir -p /results/sis3 &&
+        dbbench -out /results/sis3 $$DBBENCH_ARGS 2>&1 | tee /results/sis3/dbbench_log.txt
+
   # Second service instance with injected failures on CreateImage
   server-faults:
     profiles: [faults]
-    image: imagehost/server:sis2
+    image: imagehost/server:sis3
     build: { context: ., target: server }
     pull_policy: build
     environment: *server-env
@@ -86,12 +155,12 @@ services:
       interval: 3s
       retries: 20
     depends_on:
-      postgres: { condition: service_healthy }
+      pgbouncer: { condition: service_healthy }
       redis: { condition: service_healthy }
 
   faultdemo:
     profiles: [faults]
-    image: imagehost/tools:sis2
+    image: imagehost/tools:sis3
     build: { context: ., target: tools }
     pull_policy: build
     volumes: [./results:/results]
@@ -101,5 +170,6 @@ services:
 
 volumes:
   pgdata:
+  pgreplica:
   gocache:
   gobuild:

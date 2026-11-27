@@ -1,0 +1,11 @@
+| # | Query | Before: access path | Before ms | After: access path | After ms | Buffers before → after |
+|---|---|---|---|---|---|---|
+| 01 | GetImage by PK (cache miss path) | Index Scan images_pkey + Index Scan image_stats_pkey | 0.062 | Index Scan images_pkey + Index Scan image_stats_pkey | 0.062 | 8 → 8 |
+| 02 | Gallery of the heaviest user (37k images) seen by another user, page 1 | Index Scan images_owner_created_idx + Index Scan image_stats_pkey | 0.137 | Index Scan images_owner_created_idx + Index Scan image_stats_pkey | 0.265 | 105 → 105 |
+| 03 | Same gallery, deep keyset page (cursor 200 days back) | Index Scan images_owner_created_idx + Index Scan image_stats_pkey | 0.111 | Index Scan images_owner_created_idx + Index Scan image_stats_pkey | 0.111 | 104 → 104 |
+| 04 | Browse the hottest tag 'nature' (230k images), page 1 | Parallel Bitmap Heap Scan images + Bitmap Index Scan images_tags_gin + Index Scan image_stats_pkey | 1392.293 | Index Only Scan Backward image_tags_pkey + Index Scan images_pkey + Index Scan image_stats_pkey | 0.185 | 94896 → 164 |
+| 05 | Hot tag, deep keyset page (cursor 200 days back) | Parallel Bitmap Heap Scan images + Bitmap Index Scan images_tags_gin + Index Scan image_stats_pkey | 1293.924 | Index Only Scan Backward image_tags_pkey + Index Scan images_pkey + Index Scan image_stats_pkey | 0.302 | 94957 → 164 |
+| 06 | Mid-popularity tag 'cats' (58k images), page 1 | Parallel Bitmap Heap Scan images + Bitmap Index Scan images_tags_gin + Index Scan image_stats_pkey | 323.029 | Index Only Scan Backward image_tags_pkey + Index Scan images_pkey + Index Scan image_stats_pkey | 0.236 | 46860 → 164 |
+| 07 | Long-tail tag 'tag200' (~3.8k images), page 1 | Parallel Bitmap Heap Scan images + Bitmap Index Scan images_tags_gin + Index Scan image_stats_pkey | 75.067 | Index Only Scan Backward image_tags_pkey + Index Scan images_pkey + Index Scan image_stats_pkey | 0.247 | 3836 → 164 |
+| 08 | Idempotency-key lookup inside CreateImage | Index Scan idempotency_keys_pkey | 0.026 | Index Scan Backward idempotency_keys_p20261127_pkey + Index Scan Backward idempotency_keys_p20261126_pkey | 0.045 | 4 → 7 |
+| 09 | View-counter flush, 5000 rows (UPDATE ... FROM unnest), rolled back | Index Scan image_stats_pkey | 5178.279 | Index Scan image_stats_pkey | 775.239 | 63265 → 38685 |

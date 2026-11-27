@@ -1,0 +1,22 @@
+-- 08_idem_lookup (after)
+-- Idempotency-key lookup inside CreateImage
+
+SELECT method, request_hash, resource_id FROM idempotency_keys WHERE owner_id = 124 AND idem_key = 'seed-123'
+ AND created_at > now() - interval '24 hours' AND created_at < now() + interval '1 hour' ORDER BY created_at DESC LIMIT 1;
+
+Limit  (cost=1.80..4.03 rows=1 width=73) (actual time=0.018..0.019 rows=1 loops=1)
+  Buffers: shared hit=7
+  ->  Append  (cost=1.80..21.87 rows=9 width=73) (actual time=0.018..0.018 rows=1 loops=1)
+        Buffers: shared hit=7
+        Subplans Removed: 7
+        ->  Index Scan Backward using idempotency_keys_p20261127_pkey on idempotency_keys_p20261127 idempotency_keys_2  (cost=0.43..2.65 rows=1 width=45) (actual time=0.010..0.010 rows=0 loops=1)
+              Index Cond: ((owner_id = 124) AND ((idem_key)::text = 'seed-123'::text) AND (created_at > (now() - '24:00:00'::interval)) AND (created_at < (now() + '01:00:00'::interval)))
+              Buffers: shared hit=3
+        ->  Index Scan Backward using idempotency_keys_p20261126_pkey on idempotency_keys_p20261126 idempotency_keys_1  (cost=0.43..2.65 rows=1 width=45) (actual time=0.007..0.007 rows=1 loops=1)
+              Index Cond: ((owner_id = 124) AND ((idem_key)::text = 'seed-123'::text) AND (created_at > (now() - '24:00:00'::interval)) AND (created_at < (now() + '01:00:00'::interval)))
+              Buffers: shared hit=4
+Settings: effective_cache_size = '2GB', jit = 'off', random_page_cost = '1.1', effective_io_concurrency = '200', work_mem = '16MB'
+Planning:
+  Buffers: shared hit=7
+Planning Time: 0.298 ms
+Execution Time: 0.045 ms

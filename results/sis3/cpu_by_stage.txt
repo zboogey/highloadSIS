@@ -1,0 +1,9 @@
+docker stats CPU %, averaged over the measured 20 s window of one rep per stage/load (cpus limit = 1.0 for each PostgreSQL)
+raw samples: cpu_samples_raw.txt; runs: dbbench mixed -stages S1,S2,S3 -reps 1
+stage | load                                                primary  replica pgbouncer
+S1 + schema/indexes/partitioning/planner | x1 target            31%       9%        1%
+S1 + schema/indexes/partitioning/planner | x2 peak              68%      14%        1%
+S2 + read replica | x1 target                                   31%      17%        0%
+S2 + read replica | x2 peak                                     43%      28%        3%
+S3 + PgBouncer (after) | x1 target                              23%      19%        9%
+S3 + PgBouncer (after) | x2 peak                                36%      27%       14%

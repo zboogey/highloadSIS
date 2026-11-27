@@ -1,0 +1,87 @@
+[
+  {
+    "schema": "sis3",
+    "method": "store.MaintainPartitions: DETACH PARTITION ... CONCURRENTLY + DROP TABLE of the expired daily partition",
+    "stale_keys": 1000000,
+    "purge_ms": 162.55,
+    "wal_bytes_during_purge": 122480,
+    "table_bytes_before": 180649984,
+    "table_bytes_after": 18227200,
+    "dead_tuples_after": 0,
+    "create_latency_by_phase": [
+      {
+        "op": "create (after purge)",
+        "count": 2483,
+        "errors": 0,
+        "rps": 62.1,
+        "p50_ms": 2.78,
+        "p95_ms": 6.31,
+        "p99_ms": 18.25,
+        "max_ms": 46.11
+      },
+      {
+        "op": "create (before purge)",
+        "count": 1501,
+        "errors": 0,
+        "rps": 37.5,
+        "p50_ms": 2.83,
+        "p95_ms": 5.72,
+        "p99_ms": 16.35,
+        "max_ms": 54.45
+      },
+      {
+        "op": "create (during purge)",
+        "count": 16,
+        "errors": 0,
+        "rps": 0.4,
+        "p50_ms": 10.8,
+        "p95_ms": 58.26,
+        "p99_ms": 58.26,
+        "max_ms": 58.26
+      }
+    ]
+  },
+  {
+    "schema": "sis2",
+    "method": "DELETE ... WHERE created_at \u003c now() - 24h (index idempotency_keys_created_idx)",
+    "stale_keys": 1000000,
+    "purge_ms": 8721.77,
+    "wal_bytes_during_purge": 108745480,
+    "table_bytes_before": 197083136,
+    "table_bytes_after": 199188480,
+    "dead_tuples_after": 1003269,
+    "create_latency_by_phase": [
+      {
+        "op": "create (before purge)",
+        "count": 1502,
+        "errors": 0,
+        "rps": 37.6,
+        "p50_ms": 3.39,
+        "p95_ms": 7.25,
+        "p99_ms": 125.09,
+        "max_ms": 242.77
+      },
+      {
+        "op": "create (during purge)",
+        "count": 870,
+        "errors": 2,
+        "rps": 21.8,
+        "p50_ms": 4.21,
+        "p95_ms": 99.22,
+        "p99_ms": 222.88,
+        "max_ms": 291.72,
+        "error_sample": "timeout: context deadline exceeded"
+      },
+      {
+        "op": "create (after purge)",
+        "count": 1626,
+        "errors": 0,
+        "rps": 40.7,
+        "p50_ms": 3.11,
+        "p95_ms": 6.19,
+        "p99_ms": 28.25,
+        "max_ms": 106.36
+      }
+    ]
+  }
+]

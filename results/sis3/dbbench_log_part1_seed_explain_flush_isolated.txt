@@ -1,0 +1,166 @@
+16:10:43 ===== seed =====
+16:11:47 bench_sis2: seeded 1000000 images / 20000 users in 1m4s (SIS #2 schema)
+16:13:00 bench_sis3: seeded 1000000 images / 20000 users in 1m5s (SIS #2 schema)
+16:13:17 bench_sis3: migrations 002..003 applied in 17s (backfill image_tags, partition idempotency_keys)
+16:13:28 replica caught up to 3/BA6C0848
+16:13:28 ===== seed done in 2m45s =====
+16:13:28 ===== explain =====
+16:13:28 [explain] 01_get_image           before     0.062 ms (Index Scan images_pkey + Index Scan image_stats_pkey) | after    0.062 ms (Index Scan images_pkey + Index Scan image_stats_pkey)
+16:13:28 [explain] 02_list_owner_public   before     0.137 ms (Index Scan images_owner_created_idx + Index Scan image_stats_pkey) | after    0.265 ms (Index Scan images_owner_created_idx + Index Scan image_stats_pkey)
+16:13:28 [explain] 03_list_owner_deep     before     0.111 ms (Index Scan images_owner_created_idx + Index Scan image_stats_pkey) | after    0.111 ms (Index Scan images_owner_created_idx + Index Scan image_stats_pkey)
+16:13:33 [explain] 04_list_tag_hot        before  1392.293 ms (Parallel Bitmap Heap Scan images + Bitmap Index Scan images_tags_gin + Index Scan image_stats_pkey) | after    0.185 ms (Index Only Scan Backward image_tags_pkey + Index Scan images_pkey + Index Scan image_stats_pkey)
+16:13:36 [explain] 05_list_tag_hot_deep   before  1293.924 ms (Parallel Bitmap Heap Scan images + Bitmap Index Scan images_tags_gin + Index Scan image_stats_pkey) | after    0.302 ms (Index Only Scan Backward image_tags_pkey + Index Scan images_pkey + Index Scan image_stats_pkey)
+16:13:37 [explain] 06_list_tag_mid        before   323.029 ms (Parallel Bitmap Heap Scan images + Bitmap Index Scan images_tags_gin + Index Scan image_stats_pkey) | after    0.236 ms (Index Only Scan Backward image_tags_pkey + Index Scan images_pkey + Index Scan image_stats_pkey)
+16:13:37 [explain] 07_list_tag_rare       before    75.067 ms (Parallel Bitmap Heap Scan images + Bitmap Index Scan images_tags_gin + Index Scan image_stats_pkey) | after    0.247 ms (Index Only Scan Backward image_tags_pkey + Index Scan images_pkey + Index Scan image_stats_pkey)
+16:13:37 [explain] 08_idem_lookup         before     0.026 ms (Index Scan idempotency_keys_pkey) | after    0.045 ms (Index Scan Backward idempotency_keys_p20261127_pkey + Index Scan Backward idempotency_keys_p20261126_pkey)
+16:13:43 [explain] 09_view_flush          before  5178.279 ms (Index Scan image_stats_pkey) | after  775.239 ms (Index Scan image_stats_pkey)
+16:13:43 wrote results/sis3/explain.json
+16:13:43 ===== explain done in 15s =====
+16:13:43 ===== flush =====
+16:13:44 prewarm "": opened 4 connections
+16:13:51 [flush] sis2 fillfactor=100: 15 x 20000 ids, p50 294.1 ms p95 1301.0 ms max 1301.0 ms, HOT 29/300000 (0.0%), table 44.5->57.8 MB, index 22.5->44.9 MB
+16:13:53 prewarm "": opened 4 connections
+16:13:58 [flush] sis3 fillfactor=70: 15 x 20000 ids, p50 158.6 ms p95 1102.3 ms max 1102.3 ms, HOT 299957/300000 (99.9%), table 63.5->63.5 MB, index 22.5->22.5 MB
+16:13:58 wrote results/sis3/flush.json
+16:13:58 ===== flush done in 15s =====
+16:13:58 ===== isolated =====
+16:15:57 prewarm "isolated sis2": opened 96 connections
+16:15:58 prewarm "isolated sis3": opened 96 connections
+16:16:26 
+[isolated] sis2 get @ 200 rps | rep 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.27      2.49      6.54    190.72  
+16:16:54 
+[isolated] sis3 get @ 200 rps | rep 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.56      3.78      6.36     56.82  
+16:17:22 
+[isolated] sis3 get @ 200 rps | rep 2
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.50      3.87     10.32     94.29  
+16:17:50 
+[isolated] sis2 get @ 200 rps | rep 2
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.30      2.17      5.52     30.52  
+16:18:18 
+[isolated] sis2 get @ 200 rps | rep 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.24      1.91      4.77     63.57  
+16:18:46 
+[isolated] sis3 get @ 200 rps | rep 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.46      3.58      5.15     15.73  
+16:18:46 
+[isolated] sis2 get @ 200 rps | MEDIAN of 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.27      2.17      5.52     63.57  
+16:18:46 
+[isolated] sis3 get @ 200 rps | MEDIAN of 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.50      3.78      6.36     56.82  
+16:19:14 
+[isolated] sis2 list_owner @ 100 rps | rep 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_owner                100.0       0      2.15      4.92      9.03     48.53  
+16:19:42 
+[isolated] sis3 list_owner @ 100 rps | rep 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_owner                100.0       0      3.47     12.81    148.34    383.82  
+16:20:10 
+[isolated] sis3 list_owner @ 100 rps | rep 2
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_owner                100.0       0      2.26      5.52      9.03     34.72  
+16:20:38 
+[isolated] sis2 list_owner @ 100 rps | rep 2
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_owner                100.0       0      2.11      5.24      7.30     53.13  
+16:21:06 
+[isolated] sis2 list_owner @ 100 rps | rep 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_owner                100.0       0      1.90      4.11      7.55     27.52  
+16:21:34 
+[isolated] sis3 list_owner @ 100 rps | rep 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_owner                100.0       0      2.07      4.68      8.09     63.26  
+16:21:34 
+[isolated] sis2 list_owner @ 100 rps | MEDIAN of 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_owner                100.0       0      2.11      4.92      7.55     48.53  
+16:21:34 
+[isolated] sis3 list_owner @ 100 rps | MEDIAN of 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_owner                100.0       0      2.26      5.52      9.03     63.26  
+16:22:03 
+[isolated] sis2 list_tag @ 10 rps | rep 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_tag                    6.9      62    764.70   1794.08   1990.69   1991.44  timeout: context deadline exceeded
+16:22:31 
+[isolated] sis3 list_tag @ 10 rps | rep 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_tag                   10.0       0      2.41      9.97     16.14     19.95  
+16:22:59 
+[isolated] sis3 list_tag @ 10 rps | rep 2
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_tag                   10.0       0      2.25      7.55     17.73     22.40  
+16:23:28 
+[isolated] sis2 list_tag @ 10 rps | rep 2
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_tag                    6.1      79    972.18   1840.52   1955.12   1962.62  timeout: context deadline exceeded
+16:23:56 
+[isolated] sis2 list_tag @ 10 rps | rep 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_tag                    7.0      60    838.35   1854.88   1991.72   1999.62  timeout: context deadline exceeded
+16:24:24 
+[isolated] sis3 list_tag @ 10 rps | rep 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_tag                   10.0       0      2.30      7.81     13.79     15.81  
+16:24:24 
+[isolated] sis2 list_tag @ 10 rps | MEDIAN of 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_tag                    6.9      62    838.35   1840.52   1990.69   1991.44  timeout: context deadline exceeded
+16:24:24 
+[isolated] sis3 list_tag @ 10 rps | MEDIAN of 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_tag                   10.0       0      2.30      7.81     16.14     19.95  
+16:24:52 
+[isolated] sis2 create @ 50 rps | rep 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create                     50.0       0      3.83      6.93      9.63     23.10  
+  complete                   50.0       0      2.96      5.11      8.11     15.20  
+16:25:20 
+[isolated] sis3 create @ 50 rps | rep 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create                     50.0       0      3.47      5.72      9.15     13.59  
+  complete                   50.0       0      3.51      6.34      9.15     19.54  
+16:25:48 
+[isolated] sis3 create @ 50 rps | rep 2
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create                     50.0       0      3.51      5.39      9.00     35.51  
+  complete                   50.0       0      3.59      6.18      9.83     16.58  
+16:26:16 
+[isolated] sis2 create @ 50 rps | rep 2
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create                     50.0       0      4.15      7.32     11.51     24.85  
+  complete                   50.0       0      3.36      6.02      9.90     18.69  
+16:26:44 
+[isolated] sis2 create @ 50 rps | rep 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create                     50.0       0      3.89      6.90     13.12    129.84  
+  complete                   50.0       0      3.36      6.53     10.60     36.29  
+16:27:12 
+[isolated] sis3 create @ 50 rps | rep 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create                     50.0       0      3.40      5.46      7.71     17.80  
+  complete                   50.0       0      3.48      6.74      9.79     14.57  
+16:27:12 
+[isolated] sis2 create @ 50 rps | MEDIAN of 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create                     50.0       0      3.89      6.93     11.51     24.85  
+  complete                   50.0       0      3.36      6.02      9.90     18.69  
+16:27:12 
+[isolated] sis3 create @ 50 rps | MEDIAN of 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create                     50.0       0      3.47      5.46      9.00     17.80  
+  complete                   50.0       0      3.51      6.34      9.79     16.58  
+16:27:12 wrote results/sis3/isolated.json
+16:27:12 ===== isolated done in 11m15s =====

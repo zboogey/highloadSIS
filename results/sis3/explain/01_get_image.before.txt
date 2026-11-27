@@ -1,0 +1,18 @@
+-- 01_get_image (before)
+-- GetImage by PK (cache miss path)
+
+SELECT i.image_id, i.public_id, i.owner_id, coalesce(i.album_id,0), i.status::text, i.privacy::text,
+ i.title, i.description, i.tags, i.size_bytes, i.width, i.height, i.sha256, i.content_type, i.storage_key,
+ i.variants, i.version, i.created_at, coalesce(s.view_count,0) FROM images i LEFT JOIN image_stats s ON s.image_id = i.image_id WHERE i.image_id = 500000;
+
+Nested Loop Left Join  (cost=0.85..16.91 rows=1 width=813) (actual time=0.029..0.031 rows=1 loops=1)
+  Buffers: shared hit=8
+  ->  Index Scan using images_pkey on images i  (cost=0.42..8.44 rows=1 width=749) (actual time=0.013..0.014 rows=1 loops=1)
+        Index Cond: (image_id = 500000)
+        Buffers: shared hit=4
+  ->  Index Scan using image_stats_pkey on image_stats s  (cost=0.42..8.44 rows=1 width=16) (actual time=0.011..0.011 rows=1 loops=1)
+        Index Cond: (image_id = 500000)
+        Buffers: shared hit=4
+Settings: effective_cache_size = '2GB'
+Planning Time: 0.127 ms
+Execution Time: 0.062 ms

@@ -1,0 +1,32 @@
+-- 07_list_tag_rare (after)
+-- Long-tail tag 'tag200' (~3.8k images), page 1
+
+SELECT i.image_id, i.public_id, i.owner_id, coalesce(i.album_id,0), i.status::text, i.privacy::text,
+ i.title, i.description, i.tags, i.size_bytes, i.width, i.height, i.sha256, i.content_type, i.storage_key,
+ i.variants, i.version, i.created_at, coalesce(s.view_count,0) FROM image_tags t JOIN images i ON i.image_id = t.image_id
+ LEFT JOIN image_stats s ON s.image_id = i.image_id
+ WHERE t.tag = 'tag200' AND i.status = 'READY' AND i.privacy = 'PUBLIC'
+ ORDER BY t.created_at DESC, t.image_id DESC LIMIT 20;
+
+Limit  (cost=1.28..71.77 rows=20 width=829) (actual time=0.041..0.207 rows=20 loops=1)
+  Buffers: shared hit=164
+  ->  Nested Loop Left Join  (cost=1.28..8474.38 rows=2404 width=829) (actual time=0.040..0.203 rows=20 loops=1)
+        Buffers: shared hit=164
+        ->  Nested Loop  (cost=0.85..7348.73 rows=2404 width=765) (actual time=0.032..0.112 rows=20 loops=1)
+              Buffers: shared hit=84
+              ->  Index Only Scan Backward using image_tags_pkey on image_tags t  (cost=0.43..76.48 rows=3277 width=16) (actual time=0.022..0.026 rows=20 loops=1)
+                    Index Cond: (tag = 'tag200'::text)
+                    Heap Fetches: 0
+                    Buffers: shared hit=4
+              ->  Index Scan using images_pkey on images i  (cost=0.42..2.22 rows=1 width=749) (actual time=0.003..0.003 rows=1 loops=20)
+                    Index Cond: (image_id = t.image_id)
+                    Filter: ((status = 'READY'::image_status) AND (privacy = 'PUBLIC'::image_privacy))
+                    Buffers: shared hit=80
+        ->  Index Scan using image_stats_pkey on image_stats s  (cost=0.42..0.46 rows=1 width=16) (actual time=0.004..0.004 rows=1 loops=20)
+              Index Cond: (image_id = i.image_id)
+              Buffers: shared hit=80
+Settings: effective_cache_size = '2GB', jit = 'off', random_page_cost = '1.1', effective_io_concurrency = '200', work_mem = '16MB'
+Planning:
+  Buffers: shared hit=48
+Planning Time: 0.515 ms
+Execution Time: 0.247 ms

@@ -1,0 +1,18 @@
+16:48:26 ===== purge =====
+16:48:38 prewarm "purge sis3": opened 96 connections
+16:48:58 [purge] partition maintenance: [dropped idempotency_keys_p20261124]
+16:49:25 
+[purge] sis3: store.MaintainPartitions: DETACH PARTITION ... CONCURRENTLY + DROP TABLE of the expired daily partition | 1000000 stale keys purged in 162.6 ms, WAL 0.1 MB, size 180.6 -> 18.2 MB, dead tuples 0
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create (after purge)       62.1       0      2.78      6.31     18.25     46.11  
+  create (before purge)      37.5       0      2.83      5.72     16.35     54.45  
+  create (during purge)       0.4       0     10.80     58.26     58.26     58.26  
+16:49:40 prewarm "purge sis2": opened 96 connections
+16:50:27 
+[purge] sis2: DELETE ... WHERE created_at < now() - 24h (index idempotency_keys_created_idx) | 1000000 stale keys purged in 8721.8 ms, WAL 108.7 MB, size 197.1 -> 199.2 MB, dead tuples 1003269
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create (before purge)      37.6       0      3.39      7.25    125.09    242.77  
+  create (during purge)      21.8       2      4.21     99.22    222.88    291.72  timeout: context deadline exceeded
+  create (after purge)       40.7       0      3.11      6.19     28.25    106.36  
+16:50:27 wrote results/sis3/purge.json
+16:50:27 ===== purge done in 2m1s =====
