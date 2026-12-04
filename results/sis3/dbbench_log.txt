@@ -1,0 +1,580 @@
+08:39:21 ===== seed =====
+08:40:12 bench_sis2: seeded 1000000 images / 20000 users in 51s (SIS #2 schema)
+08:41:06 bench_sis3: seeded 1000000 images / 20000 users in 50s (SIS #2 schema)
+08:41:19 bench_sis3: migrations 002..003 applied in 13s (backfill image_tags, partition idempotency_keys)
+08:41:30 replica caught up to 0/DE5125C8
+08:41:30 ===== seed done in 2m10s =====
+08:41:30 ===== explain =====
+08:41:30 [explain] 01_get_image           before     0.025 ms (Index Scan images_pkey + Index Scan image_stats_pkey) | after    0.077 ms (Index Scan images_pkey + Index Scan image_stats_pkey)
+08:41:31 [explain] 02_list_owner_public   before     0.099 ms (Index Scan images_owner_created_idx + Index Scan image_stats_pkey) | after    0.049 ms (Index Scan images_owner_created_idx + Index Scan image_stats_pkey)
+08:41:31 [explain] 03_list_owner_deep     before     0.069 ms (Index Scan images_owner_created_idx + Index Scan image_stats_pkey) | after    0.140 ms (Index Scan images_owner_created_idx + Index Scan image_stats_pkey)
+08:41:38 [explain] 04_list_tag_hot        before  2497.905 ms (Parallel Bitmap Heap Scan images + Bitmap Index Scan images_tags_gin + Index Scan image_stats_pkey) | after    0.113 ms (Index Only Scan Backward image_tags_pkey + Index Scan images_pkey + Index Scan image_stats_pkey)
+08:41:42 [explain] 05_list_tag_hot_deep   before  1013.059 ms (Parallel Bitmap Heap Scan images + Bitmap Index Scan images_tags_gin + Index Scan image_stats_pkey) | after    0.118 ms (Index Only Scan Backward image_tags_pkey + Index Scan images_pkey + Index Scan image_stats_pkey)
+08:41:43 [explain] 06_list_tag_mid        before   304.492 ms (Parallel Bitmap Heap Scan images + Bitmap Index Scan images_tags_gin + Index Scan image_stats_pkey) | after    0.097 ms (Index Only Scan Backward image_tags_pkey + Index Scan images_pkey + Index Scan image_stats_pkey)
+08:41:43 [explain] 07_list_tag_rare       before    73.841 ms (Parallel Bitmap Heap Scan images + Bitmap Index Scan images_tags_gin + Index Scan image_stats_pkey) | after    0.088 ms (Index Only Scan Backward image_tags_pkey + Index Scan images_pkey + Index Scan image_stats_pkey)
+08:41:43 [explain] 08_idem_lookup         before     0.011 ms (Index Scan idempotency_keys_pkey) | after    0.098 ms (Index Scan Backward idempotency_keys_p20261128_pkey + Index Scan Backward idempotency_keys_p20261127_pkey)
+08:41:46 [explain] 09_view_flush          before  1698.755 ms (Index Scan image_stats_pkey) | after  801.081 ms (Index Scan image_stats_pkey)
+08:41:46 wrote /results/sis3/explain.json
+08:41:46 ===== explain done in 15s =====
+08:41:46 ===== flush =====
+08:41:47 prewarm "": opened 4 connections
+08:41:54 [flush] sis2 fillfactor=100: 15 x 20000 ids, p50 207.5 ms p95 1579.6 ms max 1579.6 ms, HOT 56125/300000 (18.7%), table 44.5->55.3 MB, index 22.5->44.9 MB
+08:41:56 prewarm "": opened 4 connections
+08:41:59 [flush] sis3 fillfactor=70: 15 x 20000 ids, p50 73.5 ms p95 635.1 ms max 635.1 ms, HOT 299957/300000 (99.9%), table 63.5->63.5 MB, index 22.5->22.5 MB
+08:41:59 wrote /results/sis3/flush.json
+08:41:59 ===== flush done in 13s =====
+08:41:59 ===== purge =====
+08:42:10 prewarm "purge sis3": opened 96 connections
+08:42:30 [purge] partition maintenance: [dropped idempotency_keys_p20261125]
+08:42:57 
+[purge] sis3: store.MaintainPartitions: DETACH PARTITION ... CONCURRENTLY + DROP TABLE of the expired daily partition | 1000000 stale keys purged in 65.7 ms, WAL 0.1 MB, size 180.7 -> 18.1 MB, dead tuples 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create (before purge)      35.4      85      3.05    253.72    572.65    932.64  timeout: context already done: context deadline exceeded
+  create (during purge)       0.2       0      2.62      3.97      3.97      3.97  
+  create (after purge)       62.3       0      2.55      4.53      7.08     36.20  
+08:43:10 prewarm "purge sis2": opened 96 connections
+08:43:57 
+[purge] sis2: DELETE ... WHERE created_at < now() - 24h (index idempotency_keys_created_idx) | 1000000 stale keys purged in 6812.3 ms, WAL 107.1 MB, size 197.6 -> 199.4 MB, dead tuples 1375
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create (before purge)      37.6       0      2.73      4.62     13.05     48.93  
+  create (during purge)      13.3     150      3.22    204.97    276.53    298.78  timeout: context deadline exceeded
+  create (after purge)       45.4       0      2.68      7.48     93.20    211.89  
+08:43:57 wrote /results/sis3/purge.json
+08:43:57 ===== purge done in 1m58s =====
+08:43:57 ===== isolated =====
+08:43:58 prewarm "isolated sis2": opened 96 connections
+08:43:59 prewarm "isolated sis3": opened 96 connections
+08:44:27 
+[isolated] sis2 get @ 200 rps | rep 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.86      5.56     13.20     36.49  
+08:44:55 
+[isolated] sis3 get @ 200 rps | rep 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.90      5.40     10.36     37.85  
+08:45:23 
+[isolated] sis3 get @ 200 rps | rep 2
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.76      5.61     13.49     78.69  
+08:45:51 
+[isolated] sis2 get @ 200 rps | rep 2
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.66      5.20      9.34     22.28  
+08:46:19 
+[isolated] sis2 get @ 200 rps | rep 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.64      4.27      7.97     22.97  
+08:46:47 
+[isolated] sis3 get @ 200 rps | rep 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      2.37     45.52    548.63    884.24  
+08:46:47 
+[isolated] sis2 get @ 200 rps | MEDIAN of 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.66      5.20      9.34     22.97  
+08:46:47 
+[isolated] sis3 get @ 200 rps | MEDIAN of 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.90      5.61     13.49     78.69  
+08:47:15 
+[isolated] sis2 list_owner @ 100 rps | rep 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_owner                100.0       0      3.68      8.61     15.03     27.04  
+08:47:43 
+[isolated] sis3 list_owner @ 100 rps | rep 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_owner                100.0       0      4.48    288.38    581.41    862.12  
+08:48:11 
+[isolated] sis3 list_owner @ 100 rps | rep 2
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_owner                100.0       0      3.18      7.73     16.27     27.40  
+08:48:39 
+[isolated] sis2 list_owner @ 100 rps | rep 2
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_owner                100.0       0      3.33      8.14     14.60     34.16  
+08:49:07 
+[isolated] sis2 list_owner @ 100 rps | rep 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_owner                100.0       0      3.15      7.80     14.95     23.85  
+08:49:35 
+[isolated] sis3 list_owner @ 100 rps | rep 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_owner                100.0       0      3.55     10.16     18.06     36.55  
+08:49:35 
+[isolated] sis2 list_owner @ 100 rps | MEDIAN of 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_owner                100.0       0      3.33      8.14     14.95     27.04  
+08:49:35 
+[isolated] sis3 list_owner @ 100 rps | MEDIAN of 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_owner                100.0       0      3.55     10.16     18.06     36.55  
+08:50:05 
+[isolated] sis2 list_tag @ 10 rps | rep 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_tag                    0.1     199   1312.79   1312.79   1312.79   1312.79  timeout: context deadline exceeded
+08:50:33 
+[isolated] sis3 list_tag @ 10 rps | rep 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_tag                   10.0       0      7.19     16.74     25.20     32.84  
+08:51:01 
+[isolated] sis3 list_tag @ 10 rps | rep 2
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_tag                   10.0       0      8.06     17.88     21.99     22.50  
+08:51:31 
+[isolated] sis2 list_tag @ 10 rps | rep 2
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_tag                    0.1     199   1945.40   1945.40   1945.40   1945.40  timeout: context deadline exceeded
+08:52:00 
+[isolated] sis2 list_tag @ 10 rps | rep 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_tag                    0.2     197   1945.26   1964.91   1964.91   1964.91  timeout: context deadline exceeded
+08:52:29 
+[isolated] sis3 list_tag @ 10 rps | rep 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_tag                   10.0       0      7.15     32.54    174.20    482.43  
+08:52:29 
+[isolated] sis2 list_tag @ 10 rps | MEDIAN of 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_tag                    0.1     199   1945.26   1945.40   1945.40   1945.40  timeout: context deadline exceeded
+08:52:29 
+[isolated] sis3 list_tag @ 10 rps | MEDIAN of 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  list_tag                   10.0       0      7.19     17.88     25.20     32.84  
+08:52:57 
+[isolated] sis2 create @ 50 rps | rep 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create                     50.0       0      4.10      7.21     12.61    129.33  
+  complete                   50.0       0      1.87      2.92      5.91    124.29  
+08:53:25 
+[isolated] sis3 create @ 50 rps | rep 1
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create                     50.0       0      3.97      6.45      7.79     23.44  
+  complete                   50.0       0      2.08      3.27      5.19     12.78  
+08:53:53 
+[isolated] sis3 create @ 50 rps | rep 2
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create                     50.0       0      3.96      6.59      8.18     11.64  
+  complete                   50.0       0      2.22      3.39      5.83     13.76  
+08:54:21 
+[isolated] sis2 create @ 50 rps | rep 2
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create                     50.0       0      4.43      7.01      8.17     13.70  
+  complete                   50.0       0      2.01      2.77      4.56     19.86  
+08:54:49 
+[isolated] sis2 create @ 50 rps | rep 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create                     50.0       0      3.65      6.66      8.43     23.24  
+  complete                   50.0       0      2.08      2.92      3.99     10.88  
+08:55:17 
+[isolated] sis3 create @ 50 rps | rep 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create                     50.0       0      3.66     11.34    339.26    567.46  
+  complete                   50.0       0      2.21      9.00    111.57    365.11  
+08:55:17 
+[isolated] sis2 create @ 50 rps | MEDIAN of 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create                     50.0       0      4.10      7.01      8.43     23.24  
+  complete                   50.0       0      2.01      2.92      4.56     19.86  
+08:55:17 
+[isolated] sis3 create @ 50 rps | MEDIAN of 3
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  create                     50.0       0      3.96      6.59      8.18     23.44  
+  complete                   50.0       0      2.21      3.39      5.83     13.76  
+08:55:17 wrote /results/sis3/isolated.json
+08:55:17 ===== isolated done in 11m20s =====
+08:55:17 ===== mixed =====
+08:55:21 prewarm "S0 SIS #2 baseline (before)": opened 96 connections
+08:55:46 
+[mixed] S0 SIS #2 baseline (before) | x1 target | rep 1 | errors map[timeout:7829]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                         8.4    3833    289.48    300.13    300.87    301.14  context deadline exceeded
+  list_owner                  0.4    1992    284.09    303.21    303.21    303.21  context deadline exceeded
+  list_tag                    0.0    1000      0.00      0.00      0.00      0.00  context deadline exceeded
+  create                      0.0    1000      0.00      0.00      0.00      0.00  context deadline exceeded
+  flush                       0.0       4      0.00      0.00      0.00      0.00  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+08:56:15 
+[mixed] S0 SIS #2 baseline (before) | x1 target | rep 2 | errors map[timeout:7754]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                        11.5    3771    286.28    300.22    302.65    305.99  context deadline exceeded
+  list_owner                  1.1    1979    283.16    299.13    299.91    299.91  context deadline exceeded
+  list_tag                    0.0    1000      0.00      0.00      0.00      0.00  context deadline exceeded
+  create                      0.1     999    292.10    292.10    292.10    292.10  context deadline exceeded
+  complete                    0.0       1      0.00      0.00      0.00      0.00  context deadline exceeded
+  flush                       0.0       4      0.00      0.00      0.00      0.00  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+08:56:44 
+[mixed] S0 SIS #2 baseline (before) | x1 target | rep 3 | errors map[timeout:7711]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                        12.3    3754    283.05    300.03    300.80    310.45  timeout: context deadline exceeded
+  list_owner                  2.4    1953    276.72    299.08    302.60    302.60  timeout: context deadline exceeded
+  list_tag                    0.0    1000      0.00      0.00      0.00      0.00  timeout: context deadline exceeded
+  create                      0.3     995    260.16    297.27    297.27    297.27  context deadline exceeded
+  complete                    0.0       5      0.00      0.00      0.00      0.00  context deadline exceeded
+  flush                       0.0       4      0.00      0.00      0.00      0.00  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+08:56:48 
+[mixed] S0 SIS #2 baseline (before) | x1 target | MEDIAN of 3 (replica lag max 490.9 ms, primary backends max 96, errors map[timeout:23294])
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                        11.5    3771    286.28    300.13    300.87    305.99  context deadline exceeded
+  list_owner                  1.1    1979    283.16    299.13    302.60    302.60  context deadline exceeded
+  list_tag                    0.0    1000      0.00      0.00      0.00      0.00  context deadline exceeded
+  create                      0.1     999    260.16    292.10    292.10    292.10  context deadline exceeded
+  complete                    0.0       5      0.00      0.00      0.00      0.00  context deadline exceeded
+  flush                       0.0       4      0.00      0.00      0.00      0.00  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+08:57:13 
+[mixed] S0 SIS #2 baseline (before) | x2 peak | rep 1 | errors map[timeout:15838]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                         7.7    7847    296.42    301.43    303.72    309.46  context deadline exceeded
+  list_owner                  0.7    3987    296.29    303.12    303.12    303.12  context deadline exceeded
+  list_tag                    0.0    2000      0.00      0.00      0.00      0.00  context deadline exceeded
+  create                      0.0    2000      0.00      0.00      0.00      0.00  timeout: context deadline exceeded
+  flush                       0.0       4      0.00      0.00      0.00      0.00  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+08:57:42 
+[mixed] S0 SIS #2 baseline (before) | x2 peak | rep 2 | errors map[timeout:15781]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                         9.9    7802    294.01    300.82    302.54    303.47  context deadline exceeded
+  list_owner                  1.3    3975    294.39    299.48    300.47    300.47  context deadline exceeded
+  list_tag                    0.0    2000      0.00      0.00      0.00      0.00  context deadline exceeded
+  create                      0.1    1999    273.68    273.68    273.68    273.68  context deadline exceeded
+  complete                    0.0       1      0.00      0.00      0.00      0.00  context deadline exceeded
+  flush                       0.0       4      0.00      0.00      0.00      0.00  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+08:58:10 
+[mixed] S0 SIS #2 baseline (before) | x2 peak | rep 3 | errors map[timeout:15821]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                         7.7    7846    294.13    301.60    304.27    305.09  context deadline exceeded
+  list_owner                  1.5    3971    294.82    306.02    307.67    307.67  context deadline exceeded
+  list_tag                    0.0    2000      0.00      0.00      0.00      0.00  context deadline exceeded
+  create                      0.0    2000      0.00      0.00      0.00      0.00  context deadline exceeded
+  flush                       0.0       4      0.00      0.00      0.00      0.00  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+08:58:14 
+[mixed] S0 SIS #2 baseline (before) | x2 peak | MEDIAN of 3 (replica lag max 469.0 ms, primary backends max 90, errors map[timeout:47440])
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                         7.7    7846    294.13    301.43    303.72    305.09  context deadline exceeded
+  list_owner                  1.3    3975    294.82    303.12    303.12    303.12  context deadline exceeded
+  list_tag                    0.0    2000      0.00      0.00      0.00      0.00  context deadline exceeded
+  create                      0.0    2000      0.00      0.00      0.00      0.00  timeout: context deadline exceeded
+  complete                    0.0       1      0.00      0.00      0.00      0.00  context deadline exceeded
+  flush                       0.0       4      0.00      0.00      0.00      0.00  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+08:58:17 prewarm "S1 + schema/indexes/partitioning/planner": opened 96 connections
+08:58:43 
+[mixed] S1 + schema/indexes/partitioning/planner | x1 target | rep 1 | errors map[timeout:2437]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       161.1     779     85.56    492.14    549.06    765.40  context deadline exceeded
+  list_owner                 63.1     738    186.65    614.77    714.57    851.08  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  list_tag                   36.4     273    102.09    542.09    651.21    872.98  context deadline exceeded
+  create                     29.2     417    193.85    540.46    648.15   1050.16  context deadline exceeded
+  complete                   17.9     226    202.02    787.87   1099.93   1309.80  context deadline exceeded
+  flush                       0.0       4      0.00      0.00      0.00      0.00  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+08:59:12 
+[mixed] S1 + schema/indexes/partitioning/planner | x1 target | rep 2 | errors map[timeout:1326]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       182.6     349     49.48    483.60    619.03    991.20  context deadline exceeded
+  list_owner                 76.6     468     68.64    611.54    722.14    844.00  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  list_tag                   41.8     165     66.83    551.07    699.32    834.09  context deadline exceeded
+  create                     36.1     279    127.98    579.82    747.08    989.63  timeout: context already done: context deadline exceeded
+  complete                   32.9      63    103.44    701.03   1099.38   1302.50  timeout: context already done: context deadline exceeded
+  flush                       0.1       2    408.62   1239.14   1239.14   1239.14  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+08:59:41 
+[mixed] S1 + schema/indexes/partitioning/planner | x1 target | rep 3 | errors map[timeout:5947]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                        61.0    2780    135.23    613.15    804.36   2319.55  context deadline exceeded
+  list_owner                 23.0    1541    215.51    652.38    833.70   2300.59  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  list_tag                   11.7     766    169.77    629.68   1012.80   2334.67  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  create                      9.0     821    217.17    565.59    664.77    682.11  context deadline exceeded
+  complete                    7.2      35    292.42    794.74    996.49   1000.06  context deadline exceeded
+  flush                       0.0       4      0.00      0.00      0.00      0.00  ERROR: canceling statement due to user request (SQLSTATE 57014)
+08:59:45 
+[mixed] S1 + schema/indexes/partitioning/planner | x1 target | MEDIAN of 3 (replica lag max 1801.8 ms, primary backends max 96, errors map[timeout:9710])
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       161.1     779     85.56    492.14    619.03    991.20  context deadline exceeded
+  list_owner                 63.1     738    186.65    614.77    722.14    851.08  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  list_tag                   36.4     273    102.09    551.07    699.32    872.98  context deadline exceeded
+  create                     29.2     417    193.85    565.59    664.77    989.63  context deadline exceeded
+  complete                   17.9      63    202.02    787.87   1099.38   1302.50  context deadline exceeded
+  flush                       0.0       4      0.00      0.00      0.00      0.00  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+09:16:38 
+[mixed] S1 + schema/indexes/partitioning/planner | x2 peak | rep 1 | errors map[other:22 timeout:12324]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       113.7    5727    348.91    550.52    648.94    825.78  context deadline exceeded
+  list_owner                 46.0    3080    529.61    720.47    755.09    914.86  context deadline exceeded
+  list_tag                   23.3    1535    464.51    649.35    752.74    943.03  context deadline exceeded
+  create                      1.8    1965    539.12    911.30    954.49    954.49  context deadline exceeded
+  complete                    0.0      35      0.00      0.00      0.00      0.00  timeout: context already done: context deadline exceeded
+  flush                       0.0       4      0.00      0.00      0.00      0.00  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+09:17:08 
+[mixed] S1 + schema/indexes/partitioning/planner | x2 peak | rep 2 | errors map[timeout:9883]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       184.4    4313    340.86    533.20    610.49    799.66  context deadline exceeded
+  list_owner                 81.8    2364    474.53    638.57    721.92    819.42  context deadline exceeded
+  list_tag                   39.6    1209    349.65    616.62    651.62    756.02  context deadline exceeded
+  create                      6.7    1866    533.69    714.51    753.81    754.67  context deadline exceeded
+  complete                    0.4     127    188.22    801.08    801.08    801.08  timeout: context already done: context deadline exceeded
+  flush                       0.0       4      0.00      0.00      0.00      0.00  failed to connect to `user=imagehost database=bench_sis3`: 172.23.0.2:5432 (postgres): failed to receive message: timeout: context deadline exceeded
+09:17:38 
+[mixed] S1 + schema/indexes/partitioning/planner | x2 peak | rep 3 | errors map[timeout:9037]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       207.4    3852    336.71    528.76    554.82    725.33  context deadline exceeded
+  list_owner                 92.9    2143    458.64    626.44    696.57    811.38  context deadline exceeded
+  list_tag                   47.4    1052    346.89    555.39    647.95    750.96  context deadline exceeded
+  create                     10.3    1794    519.33    635.37    710.47    720.65  context deadline exceeded
+  complete                    0.7     192    991.70   1287.78   1287.78   1287.78  context deadline exceeded
+  flush                       0.0       4      0.00      0.00      0.00      0.00  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+09:17:41 
+[mixed] S1 + schema/indexes/partitioning/planner | x2 peak | MEDIAN of 3 (replica lag max 586.3 ms, primary backends max 90, errors map[other:22 timeout:31244])
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       184.4    4313    340.86    533.20    610.49    799.66  context deadline exceeded
+  list_owner                 81.8    2364    474.53    638.57    721.92    819.42  context deadline exceeded
+  list_tag                   39.6    1209    349.65    616.62    651.62    756.02  context deadline exceeded
+  create                      6.7    1866    533.69    714.51    753.81    754.67  context deadline exceeded
+  complete                    0.4     127    188.22    801.08    801.08    801.08  timeout: context already done: context deadline exceeded
+  flush                       0.0       4      0.00      0.00      0.00      0.00  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+09:17:46 prewarm "S2 + read replica": opened 192 connections
+09:18:11 
+[mixed] S2 + read replica | x1 target | rep 1 | errors map[other:14 timeout:345]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       195.8      85      1.70    125.10    284.29    896.92  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  list_owner                 92.6     149      5.33    135.26    308.48    625.46  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  list_tag                   48.6      29      2.20     64.77    306.62    579.71  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  create                     45.8      84      3.11    294.74    533.75    722.65  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  complete                   45.3      11      1.87    304.71    604.43    790.10  timeout: context already done: context deadline exceeded
+  flush                       0.2       1    400.16   1145.31   1145.31   1145.31  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+09:18:39 
+[mixed] S2 + read replica | x1 target | rep 2 | errors map[other:18 timeout:384]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       195.2      96      1.75    183.74    474.20    976.62  ERROR: prepared statement "stmtcache_aa1dfea43c0cda69aca8d1fbe57d112126a138d4333939e1" already exists (SQLSTATE 42P05)
+  list_owner                 92.5     150      4.12    142.30    350.45    702.08  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  list_tag                   47.7      46      2.29     82.98    350.53   1089.79  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  create                     45.3      94      3.04    315.86    580.04    757.17  timeout: context already done: context deadline exceeded
+  complete                   44.6      15      1.79    387.44    687.62   1304.82  ERROR: prepared statement "stmtcache_aa1dfea43c0cda69aca8d1fbe57d112126a138d4333939e1" already exists (SQLSTATE 42P05)
+  flush                       0.2       1    120.40    212.81    212.81    212.81  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+09:19:08 
+[mixed] S2 + read replica | x1 target | rep 3 | errors map[other:35 timeout:928]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       188.3     234     25.88    338.41    597.16    978.14  context deadline exceeded
+  list_owner                 82.5     351      4.37    265.38    520.18    664.22  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  list_tag                   46.3      74      2.51    179.96    484.34    785.63  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  create                     37.0     260     57.88    545.83    701.19    803.17  context deadline exceeded
+  complete                   35.0      40     17.34    484.29    802.70   1410.18  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  flush                       0.0       4      0.00      0.00      0.00      0.00  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+09:19:11 
+[mixed] S2 + read replica | x1 target | MEDIAN of 3 (replica lag max 1656.5 ms, primary backends max 96, errors map[other:67 timeout:1657])
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       195.2      96      1.75    183.74    474.20    976.62  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  list_owner                 92.5     150      4.37    142.30    350.45    664.22  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  list_tag                   47.7      46      2.29     82.98    350.53    785.63  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  create                     45.3      94      3.11    315.86    580.04    757.17  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  complete                   44.6      15      1.87    387.44    687.62   1304.82  timeout: context already done: context deadline exceeded
+  flush                       0.2       1    120.40    212.81    212.81    212.81  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+09:19:37 
+[mixed] S2 + read replica | x2 peak | rep 1 | errors map[other:53 timeout:3112]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       343.6    1128     21.67    501.29    607.72   1192.41  context deadline exceeded
+  list_owner                148.6    1029      3.29    474.26    636.19    842.12  ERROR: prepared statement "stmtcache_384057c73047b4fa0681e05ee4c12b4b20eb280c01a066f2" already exists (SQLSTATE 42P05)
+  list_tag                   87.9     242      2.50    336.33    537.83    722.68  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  create                     70.9     583     17.30    517.71    620.83    759.70  context deadline exceeded
+  complete                   61.9     180      2.61    593.76    829.26   1111.83  context deadline exceeded
+  flush                       0.1       3    115.21    115.21    115.21    115.21  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+09:20:06 
+[mixed] S2 + read replica | x2 peak | rep 2 | errors map[other:271 timeout:3725]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       327.3    1455     52.34    501.53    625.39    939.97  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  list_owner                136.8    1264      2.61    344.98    654.40   1156.91  context deadline exceeded
+  list_tag                   86.0     280      2.05    325.56    583.77   1289.31  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  create                     62.4     752     89.97    512.83    601.57    739.63  context deadline exceeded
+  complete                   50.3     242     98.09    595.02   1000.76   1217.53  context deadline exceeded
+  flush                       0.1       3    509.34    509.34    509.34    509.34  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+09:20:35 
+[mixed] S2 + read replica | x2 peak | rep 3 | errors map[other:23 timeout:3147]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       337.9    1242     69.72    496.82    602.84    916.53  context deadline exceeded
+  list_owner                159.1     819      3.02    341.40    642.02    835.72  ERROR: prepared statement "stmtcache_384057c73047b4fa0681e05ee4c12b4b20eb280c01a066f2" already exists (SQLSTATE 42P05)
+  list_tag                   90.3     194      2.40    253.02    615.46    910.17  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  create                     66.6     669    118.05    541.02    662.89    819.81  context deadline exceeded
+  complete                   54.4     243    102.80    697.13   1121.33   1300.35  context deadline exceeded
+  flush                       0.1       3    164.41    164.41    164.41    164.41  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+09:20:39 
+[mixed] S2 + read replica | x2 peak | MEDIAN of 3 (replica lag max 2010.8 ms, primary backends max 96, errors map[other:347 timeout:9984])
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       337.9    1242     52.34    501.29    607.72    939.97  context deadline exceeded
+  list_owner                148.6    1029      3.02    344.98    642.02    842.12  ERROR: prepared statement "stmtcache_384057c73047b4fa0681e05ee4c12b4b20eb280c01a066f2" already exists (SQLSTATE 42P05)
+  list_tag                   87.9     242      2.40    325.56    583.77    910.17  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  create                     66.6     669     89.97    517.71    620.83    759.70  context deadline exceeded
+  complete                   54.4     242     98.09    595.02   1000.76   1217.53  context deadline exceeded
+  flush                       0.1       3    164.41    164.41    164.41    164.41  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+09:20:43 prewarm "S3 + PgBouncer (after)": opened 192 connections
+09:21:08 
+[mixed] S3 + PgBouncer (after) | x1 target | rep 1 | errors map[]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.44      4.49     40.89     95.28  
+  list_owner                100.0       0      2.25      6.99     16.18    175.38  
+  list_tag                   50.0       0      1.87      4.57      9.80     40.12  
+  create                     50.0       0      2.78     12.29     80.11    172.49  
+  complete                   50.0       0      1.84     10.83     95.34    181.43  
+  flush                       0.2       0    158.38    822.90    822.90    822.90  
+09:21:36 
+[mixed] S3 + PgBouncer (after) | x1 target | rep 2 | errors map[]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.49      2.73     10.71     51.10  
+  list_owner                100.0       0      2.27      6.06     11.27     61.56  
+  list_tag                   50.0       0      1.95      3.52      6.69     16.80  
+  create                     50.0       0      2.98      8.54     34.29     66.89  
+  complete                   50.0       0      1.84      5.36     12.90     79.22  
+  flush                       0.2       0    131.49    794.49    794.49    794.49  
+09:22:04 
+[mixed] S3 + PgBouncer (after) | x1 target | rep 3 | errors map[]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.56      2.86      4.63     26.76  
+  list_owner                100.0       0      2.41      5.96     11.00     42.65  
+  list_tag                   50.0       0      2.09      3.92      8.64     23.15  
+  create                     50.0       0      3.12      7.14     14.76     62.50  
+  complete                   50.0       0      1.77      4.46      9.94     36.96  
+  flush                       0.2       0    108.90    234.11    234.11    234.11  
+09:22:07 
+[mixed] S3 + PgBouncer (after) | x1 target | MEDIAN of 3 (replica lag max 150.4 ms, primary backends max 16, errors map[])
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       200.0       0      1.49      2.86     10.71     51.10  
+  list_owner                100.0       0      2.27      6.06     11.27     61.56  
+  list_tag                   50.0       0      1.95      3.92      8.64     23.15  
+  create                     50.0       0      2.98      8.54     34.29     66.89  
+  complete                   50.0       0      1.84      5.36     12.90     79.22  
+  flush                       0.2       0    131.49    794.49    794.49    794.49  
+09:22:32 
+[mixed] S3 + PgBouncer (after) | x2 peak | rep 1 | errors map[timeout:1]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       400.0       0      1.19      3.28     78.31    197.92  
+  list_owner                200.0       1      2.29      6.54     95.70    336.70  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  list_tag                  100.0       0      2.05      4.75     92.46    235.02  
+  create                    100.0       0      2.82      8.82    159.33    253.69  
+  complete                  100.0       0      1.51      6.36     76.45    247.46  
+  flush                       0.2       0     92.29    426.17    426.17    426.17  
+09:23:00 
+[mixed] S3 + PgBouncer (after) | x2 peak | rep 2 | errors map[timeout:541]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       395.7      87      1.24    450.92    477.36    603.29  timeout: context already done: context deadline exceeded
+  list_owner                190.1     198      2.16    260.74    627.88   1316.67  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  list_tag                   94.9     102      1.94    205.91    521.61   1217.65  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  create                     94.0     121      2.60    150.80    456.50    537.59  timeout: context already done: context deadline exceeded
+  complete                   92.3      33      1.58     78.60    370.55   1011.61  timeout: context already done: context deadline exceeded
+  flush                       0.2       0     82.65    335.47    335.47    335.47  
+09:23:28 
+[mixed] S3 + PgBouncer (after) | x2 peak | rep 3 | errors map[timeout:99]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       398.8      25      1.17    240.49    453.43    491.11  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  list_owner                199.5      10      2.13     41.04    294.55    515.64  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  list_tag                  100.0       0      1.76     14.74    109.16    219.04  
+  create                     98.1      39      2.55    242.43    455.74    522.36  timeout: context already done: context deadline exceeded
+  complete                   96.8      25      1.64    117.35    649.75    952.38  timeout: context already done: context deadline exceeded
+  flush                       0.2       0     88.47    123.33    123.33    123.33  
+09:23:31 
+[mixed] S3 + PgBouncer (after) | x2 peak | MEDIAN of 3 (replica lag max 683.9 ms, primary backends max 16, errors map[timeout:641])
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       398.8      25      1.19    240.49    453.43    491.11  timeout: context already done: context deadline exceeded
+  list_owner                199.5      10      2.16     41.04    294.55    515.64  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  list_tag                  100.0       0      1.94     14.74    109.16    235.02  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  create                     98.1      39      2.60    150.80    455.74    522.36  timeout: context already done: context deadline exceeded
+  complete                   96.8      25      1.58     78.60    370.55    952.38  timeout: context already done: context deadline exceeded
+  flush                       0.2       0     88.47    335.47    335.47    335.47  
+09:23:31 wrote /results/sis3/mixed.json
+09:23:31 ===== mixed done in 11m47s =====
+09:23:31 ===== pool =====
+09:23:35 prewarm "direct (pgx pool per instance)": opened 160 connections
+09:24:01 
+[pool] direct (pgx pool per instance), 5 instances x 32 conns | rep 1 | 742 ops/s, backends max 176, errors map[other:429 timeout:2739]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       574.9    1143     88.10    312.76    505.55   1394.48  ERROR: prepared statement "stmtcache_aa1dfea43c0cda69aca8d1fbe57d112126a138d4333939e1" already exists (SQLSTATE 42P05)
+  list_owner                 94.2    1650    194.84    593.97    699.98    802.93  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  list_tag                   72.8     375     91.92    481.08    599.64    991.73  timeout: context already done: context deadline exceeded
+09:24:31 
+[pool] direct (pgx pool per instance), 5 instances x 32 conns | rep 2 | 880 ops/s, backends max 176, errors map[other:377 timeout:2912]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       702.2     547     87.18    207.49    486.73   1391.03  ERROR: prepared statement "stmtcache_aa1dfea43c0cda69aca8d1fbe57d112126a138d4333939e1" already exists (SQLSTATE 42P05)
+  list_owner                 92.3    2336    184.37    492.78    603.87    796.47  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  list_tag                   85.7     406     89.95    297.31    506.70   1196.80  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+09:25:00 
+[pool] direct (pgx pool per instance), 5 instances x 32 conns | rep 3 | 86 ops/s, backends max 164, errors map[other:5 timeout:5961]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                        69.7    4004    294.65    664.00    917.91   1367.13  context deadline exceeded
+  list_owner                  9.0    1373    330.32    729.43    746.23    818.94  context deadline exceeded
+  list_tag                    7.2     589    290.65    736.97    892.77    931.30  context deadline exceeded
+09:25:06 
+[pool] direct (pgx pool per instance), 5 x 32 = 160 client conns | MEDIAN: 741 ops/s, errors 17.59% map[other:811 timeout:11612], primary backends max 176
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       574.9    1143     88.10    312.76    505.55   1391.03  ERROR: prepared statement "stmtcache_aa1dfea43c0cda69aca8d1fbe57d112126a138d4333939e1" already exists (SQLSTATE 42P05)
+  list_owner                 92.3    1650    194.84    593.97    699.98    802.93  ERROR: canceling statement due to statement timeout (SQLSTATE 57014)
+  list_tag                   72.8     406     91.92    481.08    599.64    991.73  timeout: context already done: context deadline exceeded
+09:25:09 prewarm "PgBouncer transaction pool": opened 160 connections
+09:25:34 
+[pool] PgBouncer transaction pool, 5 instances x 32 conns | rep 1 | 1403 ops/s, backends max 17, errors map[timeout:43]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       989.2       8     98.47    199.28    285.79   1081.08  context deadline exceeded
+  list_owner                278.9      27    105.35    274.51    313.26   1085.68  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  list_tag                  134.6       8    100.56    223.09    452.31   1089.97  ERROR: canceling statement due to user request (SQLSTATE 57014)
+09:26:02 
+[pool] PgBouncer transaction pool, 5 instances x 32 conns | rep 2 | 1934 ops/s, backends max 17, errors map[timeout:7]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                      1358.7       2     89.02    191.34    291.93    984.35  timeout: context already done: context deadline exceeded
+  list_owner                384.9       3     92.18    198.98    300.79   1001.13  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  list_tag                  190.3       2     90.63    195.59    297.13    884.33  ERROR: canceling statement due to user request (SQLSTATE 57014)
+09:26:31 
+[pool] PgBouncer transaction pool, 5 instances x 32 conns | rep 3 | 2224 ops/s, backends max 17, errors map[timeout:1]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                      1561.2       0     87.54    164.04    193.49    296.97  
+  list_owner                445.1       0     90.06    186.73    200.49    295.66  
+  list_tag                  218.2       1     89.47    182.70    197.10    497.21  ERROR: canceling statement due to user request (SQLSTATE 57014)
+09:26:34 
+[pool] PgBouncer transaction pool, 5 x 32 = 160 client conns | MEDIAN: 1933 ops/s, errors 0.01% map[timeout:51], primary backends max 17
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                      1358.7       2     89.02    191.34    285.79    984.35  context deadline exceeded
+  list_owner                384.9       3     92.18    198.98    300.79   1001.13  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  list_tag                  190.3       2     90.63    195.59    297.13    884.33  ERROR: canceling statement due to user request (SQLSTATE 57014)
+09:26:39 prewarm "direct (pgx pool per instance)": opened 182 connections, first error: failed to connect to `user=imagehost database=bench_sis3`: 172.23.0.2:5432 (postgres): server error: FATAL: sorry, too many clients already (SQLSTATE 53300)
+09:27:04 
+[pool] direct (pgx pool per instance), 10 instances x 32 conns | rep 1 | 1184 ops/s, backends max 199, errors map[timeout:9389]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       845.5    6252     63.15    344.19    544.31   1086.96  context deadline exceeded
+  list_owner                224.4    2112     99.72    516.35    647.42   1089.26  context deadline exceeded
+  list_tag                  114.7    1025     95.78    503.37    609.98    844.80  context deadline exceeded
+09:27:35 
+[pool] direct (pgx pool per instance), 10 instances x 32 conns | rep 2 | 937 ops/s, backends max 199, errors map[other:117 timeout:6144]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       725.2    2943     99.54    504.19    633.22   1293.77  context deadline exceeded
+  list_owner                121.8    2541    216.34    635.14    717.38    982.49  ERROR: canceling statement due to user request (SQLSTATE 57014)
+  list_tag                   90.1     777    113.06    548.94    699.35    902.66  ERROR: canceling statement due to user request (SQLSTATE 57014)
+09:28:05 
+[pool] direct (pgx pool per instance), 10 instances x 32 conns | rep 3 | 859 ops/s, backends max 199, errors map[other:105 timeout:5861]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       671.8    2728    107.58    510.97    700.99   1197.27  context deadline exceeded
+  list_owner                108.4    2464    214.91    652.26    793.93   1356.64  context deadline exceeded
+  list_tag                   79.2     774    192.18    601.62    737.07   1298.31  context deadline exceeded
+09:28:11 
+[pool] direct (pgx pool per instance), 10 x 32 = 320 client conns | MEDIAN: 937 ops/s, errors 25.76% map[other:222 timeout:21394], primary backends max 199
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                       725.2    2943     99.54    504.19    633.22   1197.27  context deadline exceeded
+  list_owner                121.8    2464    214.91    635.14    717.38   1089.26  context deadline exceeded
+  list_tag                   90.1     777    113.06    548.94    699.35    902.66  context deadline exceeded
+09:28:16 prewarm "PgBouncer transaction pool": opened 320 connections
+09:28:41 
+[pool] PgBouncer transaction pool, 10 instances x 32 conns | rep 1 | 3941 ops/s, backends max 16, errors map[]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                      2750.2       0     92.82    106.61    183.26    278.02  
+  list_owner                800.4       0     93.93    111.05    189.03    292.10  
+  list_tag                  390.1       0     93.99    119.17    195.48    292.84  
+09:29:10 
+[pool] PgBouncer transaction pool, 10 instances x 32 conns | rep 2 | 4302 ops/s, backends max 16, errors map[]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                      3004.4       0     91.21    102.85    173.02    192.43  
+  list_owner                866.4       0     91.98    104.72    176.02    190.57  
+  list_tag                  430.9       0     91.98    104.18    176.44    200.80  
+09:29:38 
+[pool] PgBouncer transaction pool, 10 instances x 32 conns | rep 3 | 3927 ops/s, backends max 16, errors map[]
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                      2751.1       0     93.13    108.84    190.39    477.12  
+  list_owner                780.0       0     94.00    113.09    194.30    478.60  
+  list_tag                  396.1       0     94.00    112.38    193.98    475.65  
+09:29:41 
+[pool] PgBouncer transaction pool, 10 x 32 = 320 client conns | MEDIAN: 3940 ops/s, errors 0.00% map[], primary backends max 16
+  op                          rps  errors    p50 ms    p95 ms    p99 ms    max ms  
+  get                      2751.1       0     92.82    106.61    183.26    278.02  
+  list_owner                800.4       0     93.93    111.05    189.03    292.10  
+  list_tag                  396.1       0     93.99    112.38    193.98    292.84  
+09:29:41 wrote /results/sis3/pool.json
+09:29:41 ===== pool done in 6m10s =====
+ok

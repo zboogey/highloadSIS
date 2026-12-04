@@ -8,25 +8,25 @@ SELECT i.image_id, i.public_id, i.owner_id, coalesce(i.album_id,0), i.status::te
  WHERE t.tag = 'nature' AND i.status = 'READY' AND i.privacy = 'PUBLIC'
  ORDER BY t.created_at DESC, t.image_id DESC LIMIT 20;
 
-Limit  (cost=1.28..40.28 rows=20 width=829) (actual time=0.086..0.150 rows=20 loops=1)
+Limit  (cost=1.28..40.05 rows=20 width=829) (actual time=0.036..0.078 rows=20 loops=1)
   Buffers: shared hit=164
-  ->  Nested Loop Left Join  (cost=1.28..239614.70 rows=122873 width=829) (actual time=0.085..0.147 rows=20 loops=1)
+  ->  Nested Loop Left Join  (cost=1.28..237747.66 rows=122635 width=829) (actual time=0.036..0.076 rows=20 loops=1)
         Buffers: shared hit=164
-        ->  Nested Loop  (cost=0.85..182080.87 rows=122873 width=765) (actual time=0.078..0.113 rows=20 loops=1)
+        ->  Nested Loop  (cost=0.85..180346.62 rows=122635 width=765) (actual time=0.014..0.036 rows=20 loops=1)
               Buffers: shared hit=84
-              ->  Index Only Scan Backward using image_tags_pkey on image_tags t  (cost=0.43..3850.86 rows=167476 width=16) (actual time=0.066..0.068 rows=20 loops=1)
+              ->  Index Only Scan Backward using image_tags_pkey on image_tags t  (cost=0.43..3801.83 rows=165303 width=16) (actual time=0.009..0.011 rows=20 loops=1)
                     Index Cond: (tag = 'nature'::text)
                     Heap Fetches: 0
                     Buffers: shared hit=4
-              ->  Index Scan using images_pkey on images i  (cost=0.42..1.06 rows=1 width=749) (actual time=0.002..0.002 rows=1 loops=20)
+              ->  Index Scan using images_pkey on images i  (cost=0.42..1.07 rows=1 width=749) (actual time=0.001..0.001 rows=1 loops=20)
                     Index Cond: (image_id = t.image_id)
                     Filter: ((status = 'READY'::image_status) AND (privacy = 'PUBLIC'::image_privacy))
                     Buffers: shared hit=80
-        ->  Index Scan using image_stats_pkey on image_stats s  (cost=0.42..0.46 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=20)
+        ->  Index Scan using image_stats_pkey on image_stats s  (cost=0.42..0.46 rows=1 width=16) (actual time=0.002..0.002 rows=1 loops=20)
               Index Cond: (image_id = i.image_id)
               Buffers: shared hit=80
 Settings: effective_cache_size = '2GB', jit = 'off', random_page_cost = '1.1', effective_io_concurrency = '200', work_mem = '16MB'
 Planning:
   Buffers: shared hit=48
-Planning Time: 0.369 ms
-Execution Time: 0.185 ms
+Planning Time: 0.186 ms
+Execution Time: 0.113 ms

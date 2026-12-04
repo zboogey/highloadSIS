@@ -104,6 +104,7 @@ var (
 	ErrIdemMismatch    = errors.New("idempotency key reused with a different request")
 	ErrIdemRequired    = errors.New("idempotency-key is required")
 	ErrUnavailable     = errors.New("dependency unavailable")
+	ErrOverloaded      = errors.New("overloaded, retry later")
 )
 
 const base62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"

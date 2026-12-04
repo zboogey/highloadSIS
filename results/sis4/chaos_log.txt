@@ -1,0 +1,26 @@
+=== 1. Kafka down: uploads are still accepted, events wait in the outbox ===
+complete() HTTP codes while Kafka is down: 202 202 202 202 202
+outbox backlog while Kafka is down: 5
+Kafka started again; seconds until all 5 images are READY: 6
+outbox backlog after recovery: 0
+
+=== 2. Read replica down: lists fall back to the primary ===
+uncached tag feed with replica down: 200 in 0.003243s
+cached tag feed with replica down:   200 in 0.000966s
+
+=== 3. Redis down: GetImage falls back to PostgreSQL, the breaker stops paying the Redis timeout ===
+30 x GET /v1/images/1 (code:seconds): 200:0.064253 200:0.062981 200:0.061571 200:0.064114 200:0.063574 200:0.042552 200:0.001007 200:0.000801 200:0.000951 200:0.000838 200:0.000892 200:0.000782 200:0.000810 200:0.001182 200:0.000809 200:0.000746 200:0.000868 200:0.001282 200:0.001071 200:0.000840 200:0.000874 200:0.000950 200:0.000660 200:0.000798 200:0.000716 200:0.000997 200:0.000780 200:0.000800 200:0.000948 200:0.000797
+readyz: {"breakers":{"primary":"closed","redis":"open","replica":"closed"},"bulkheads":{"get":0,"list":0,"rejected_total":0,"write":0}}
+readyz after Redis is back: {"breakers":{"primary":"closed","redis":"closed","replica":"closed"},"bulkheads":{"get":0,"list":0,"rejected_total":0,"write":0}}
+
+=== 4. Poison message: goes to the DLQ instead of blocking the partition ===
+dead_lettered: 0 -> 1
+DLQ record headers:
+error:decode: invalid character 'n' looking for beginning of object key string,attempts:0,source:image.uploaded/2/47	poison-key	{not json
+
+=== 5. Worker killed (SIGKILL) while uploads keep coming: at-least-once delivery, nothing lost ===
+worker killed after 0.5s, READY at that moment: 21/60
+seconds until all 60 images are READY after the restart: 8
+new worker process handled 41 jobs: the unfinished ones plus redeliveries of uncommitted offsets (MarkReady is idempotent)
+
+log: results/sis4/chaos_log.txt

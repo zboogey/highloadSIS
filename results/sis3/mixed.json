@@ -18,24 +18,24 @@
     "median": [
       {
         "op": "get",
-        "count": 178,
-        "errors": 3822,
-        "rps": 8.9,
-        "p50_ms": 284.25,
-        "p95_ms": 300.27,
-        "p99_ms": 301.51,
-        "max_ms": 306.59,
+        "count": 229,
+        "errors": 3771,
+        "rps": 11.5,
+        "p50_ms": 286.28,
+        "p95_ms": 300.13,
+        "p99_ms": 300.87,
+        "max_ms": 305.99,
         "error_sample": "context deadline exceeded"
       },
       {
         "op": "list_owner",
-        "count": 54,
-        "errors": 1946,
-        "rps": 2.7,
-        "p50_ms": 281.33,
-        "p95_ms": 299.73,
-        "p99_ms": 301.78,
-        "max_ms": 301.78,
+        "count": 21,
+        "errors": 1979,
+        "rps": 1.1,
+        "p50_ms": 283.16,
+        "p95_ms": 299.13,
+        "p99_ms": 302.6,
+        "max_ms": 302.6,
         "error_sample": "context deadline exceeded"
       },
       {
@@ -47,29 +47,29 @@
         "p95_ms": 0,
         "p99_ms": 0,
         "max_ms": 0,
-        "error_sample": "timeout: context deadline exceeded"
+        "error_sample": "context deadline exceeded"
       },
       {
         "op": "create",
-        "count": 11,
-        "errors": 989,
-        "rps": 0.6,
-        "p50_ms": 215.58,
-        "p95_ms": 294.74,
-        "p99_ms": 296.92,
-        "max_ms": 296.92,
+        "count": 1,
+        "errors": 999,
+        "rps": 0.1,
+        "p50_ms": 260.16,
+        "p95_ms": 292.1,
+        "p99_ms": 292.1,
+        "max_ms": 292.1,
         "error_sample": "context deadline exceeded"
       },
       {
         "op": "complete",
         "count": 0,
-        "errors": 11,
+        "errors": 5,
         "rps": 0,
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0,
         "max_ms": 0,
-        "error_sample": "timeout: context deadline exceeded"
+        "error_sample": "context deadline exceeded"
       },
       {
         "op": "flush",
@@ -87,24 +87,24 @@
       [
         {
           "op": "get",
-          "count": 368,
-          "errors": 3632,
-          "rps": 18.4,
-          "p50_ms": 216.74,
-          "p95_ms": 299.6,
-          "p99_ms": 300.81,
-          "max_ms": 301.35,
+          "count": 167,
+          "errors": 3833,
+          "rps": 8.4,
+          "p50_ms": 289.48,
+          "p95_ms": 300.13,
+          "p99_ms": 300.87,
+          "max_ms": 301.14,
           "error_sample": "context deadline exceeded"
         },
         {
           "op": "list_owner",
-          "count": 149,
-          "errors": 1851,
-          "rps": 7.5,
-          "p50_ms": 210.96,
-          "p95_ms": 299.73,
-          "p99_ms": 312.57,
-          "max_ms": 324.08,
+          "count": 8,
+          "errors": 1992,
+          "rps": 0.4,
+          "p50_ms": 284.09,
+          "p95_ms": 303.21,
+          "p99_ms": 303.21,
+          "max_ms": 303.21,
           "error_sample": "context deadline exceeded"
         },
         {
@@ -116,29 +116,18 @@
           "p95_ms": 0,
           "p99_ms": 0,
           "max_ms": 0,
-          "error_sample": "timeout: context deadline exceeded"
-        },
-        {
-          "op": "create",
-          "count": 59,
-          "errors": 941,
-          "rps": 3,
-          "p50_ms": 215.58,
-          "p95_ms": 294.74,
-          "p99_ms": 296.92,
-          "max_ms": 296.92,
           "error_sample": "context deadline exceeded"
         },
         {
-          "op": "complete",
-          "count": 16,
-          "errors": 43,
-          "rps": 0.8,
-          "p50_ms": 288.76,
-          "p95_ms": 415.42,
-          "p99_ms": 415.42,
-          "max_ms": 415.42,
-          "error_sample": "timeout: context deadline exceeded"
+          "op": "create",
+          "count": 0,
+          "errors": 1000,
+          "rps": 0,
+          "p50_ms": 0,
+          "p95_ms": 0,
+          "p99_ms": 0,
+          "max_ms": 0,
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "flush",
@@ -155,24 +144,24 @@
       [
         {
           "op": "get",
-          "count": 178,
-          "errors": 3822,
-          "rps": 8.9,
-          "p50_ms": 284.25,
-          "p95_ms": 300.27,
-          "p99_ms": 301.51,
-          "max_ms": 306.59,
+          "count": 229,
+          "errors": 3771,
+          "rps": 11.5,
+          "p50_ms": 286.28,
+          "p95_ms": 300.22,
+          "p99_ms": 302.65,
+          "max_ms": 305.99,
           "error_sample": "context deadline exceeded"
         },
         {
           "op": "list_owner",
-          "count": 54,
-          "errors": 1946,
-          "rps": 2.7,
-          "p50_ms": 281.33,
-          "p95_ms": 300.8,
-          "p99_ms": 301.78,
-          "max_ms": 301.78,
+          "count": 21,
+          "errors": 1979,
+          "rps": 1.1,
+          "p50_ms": 283.16,
+          "p95_ms": 299.13,
+          "p99_ms": 299.91,
+          "max_ms": 299.91,
           "error_sample": "context deadline exceeded"
         },
         {
@@ -188,25 +177,25 @@
         },
         {
           "op": "create",
-          "count": 11,
-          "errors": 989,
-          "rps": 0.6,
-          "p50_ms": 181.25,
-          "p95_ms": 289.85,
-          "p99_ms": 289.85,
-          "max_ms": 289.85,
-          "error_sample": "timeout: context deadline exceeded"
+          "count": 1,
+          "errors": 999,
+          "rps": 0.1,
+          "p50_ms": 292.1,
+          "p95_ms": 292.1,
+          "p99_ms": 292.1,
+          "max_ms": 292.1,
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "complete",
           "count": 0,
-          "errors": 11,
+          "errors": 1,
           "rps": 0,
           "p50_ms": 0,
           "p95_ms": 0,
           "p99_ms": 0,
           "max_ms": 0,
-          "error_sample": "timeout: context deadline exceeded"
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "flush",
@@ -223,24 +212,24 @@
       [
         {
           "op": "get",
-          "count": 160,
-          "errors": 3840,
-          "rps": 8,
-          "p50_ms": 288.71,
-          "p95_ms": 301.28,
-          "p99_ms": 308.61,
-          "max_ms": 309.24,
-          "error_sample": "context deadline exceeded"
+          "count": 246,
+          "errors": 3754,
+          "rps": 12.3,
+          "p50_ms": 283.05,
+          "p95_ms": 300.03,
+          "p99_ms": 300.8,
+          "max_ms": 310.45,
+          "error_sample": "timeout: context deadline exceeded"
         },
         {
           "op": "list_owner",
-          "count": 51,
-          "errors": 1949,
-          "rps": 2.6,
-          "p50_ms": 285.82,
-          "p95_ms": 299.68,
-          "p99_ms": 301.13,
-          "max_ms": 301.13,
+          "count": 47,
+          "errors": 1953,
+          "rps": 2.4,
+          "p50_ms": 276.72,
+          "p95_ms": 299.08,
+          "p99_ms": 302.6,
+          "max_ms": 302.6,
           "error_sample": "timeout: context deadline exceeded"
         },
         {
@@ -252,29 +241,29 @@
           "p95_ms": 0,
           "p99_ms": 0,
           "max_ms": 0,
-          "error_sample": "context deadline exceeded"
+          "error_sample": "timeout: context deadline exceeded"
         },
         {
           "op": "create",
-          "count": 11,
-          "errors": 989,
-          "rps": 0.6,
-          "p50_ms": 281.94,
-          "p95_ms": 302.09,
-          "p99_ms": 302.09,
-          "max_ms": 302.09,
+          "count": 5,
+          "errors": 995,
+          "rps": 0.3,
+          "p50_ms": 260.16,
+          "p95_ms": 297.27,
+          "p99_ms": 297.27,
+          "max_ms": 297.27,
           "error_sample": "context deadline exceeded"
         },
         {
           "op": "complete",
           "count": 0,
-          "errors": 11,
+          "errors": 5,
           "rps": 0,
           "p50_ms": 0,
           "p95_ms": 0,
           "p99_ms": 0,
           "max_ms": 0,
-          "error_sample": "timeout: context deadline exceeded"
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "flush",
@@ -290,9 +279,9 @@
       ]
     ],
     "error_kinds_total": {
-      "timeout": 23036
+      "timeout": 23294
     },
-    "replica_lag_max_ms": 434.005,
+    "replica_lag_max_ms": 490.907,
     "primary_backends_max": 96
   },
   {
@@ -314,24 +303,24 @@
     "median": [
       {
         "op": "get",
-        "count": 50,
-        "errors": 7950,
-        "rps": 2.5,
-        "p50_ms": 297.07,
-        "p95_ms": 301.25,
-        "p99_ms": 302.03,
-        "max_ms": 302.03,
+        "count": 154,
+        "errors": 7846,
+        "rps": 7.7,
+        "p50_ms": 294.13,
+        "p95_ms": 301.43,
+        "p99_ms": 303.72,
+        "max_ms": 305.09,
         "error_sample": "context deadline exceeded"
       },
       {
         "op": "list_owner",
-        "count": 8,
-        "errors": 3992,
-        "rps": 0.4,
-        "p50_ms": 295.25,
-        "p95_ms": 301.69,
-        "p99_ms": 301.69,
-        "max_ms": 301.69,
+        "count": 25,
+        "errors": 3975,
+        "rps": 1.3,
+        "p50_ms": 294.82,
+        "p95_ms": 303.12,
+        "p99_ms": 303.12,
+        "max_ms": 303.12,
         "error_sample": "context deadline exceeded"
       },
       {
@@ -347,25 +336,25 @@
       },
       {
         "op": "create",
-        "count": 2,
-        "errors": 1998,
-        "rps": 0.1,
-        "p50_ms": 297.95,
-        "p95_ms": 298.58,
-        "p99_ms": 298.58,
-        "max_ms": 298.58,
-        "error_sample": "context deadline exceeded"
-      },
-      {
-        "op": "complete",
         "count": 0,
-        "errors": 2,
+        "errors": 2000,
         "rps": 0,
         "p50_ms": 0,
         "p95_ms": 0,
         "p99_ms": 0,
         "max_ms": 0,
         "error_sample": "timeout: context deadline exceeded"
+      },
+      {
+        "op": "complete",
+        "count": 0,
+        "errors": 1,
+        "rps": 0,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0,
+        "max_ms": 0,
+        "error_sample": "context deadline exceeded"
       },
       {
         "op": "flush",
@@ -383,24 +372,24 @@
       [
         {
           "op": "get",
-          "count": 32,
-          "errors": 7968,
-          "rps": 1.6,
-          "p50_ms": 295.51,
-          "p95_ms": 300.64,
-          "p99_ms": 301.61,
-          "max_ms": 301.61,
+          "count": 153,
+          "errors": 7847,
+          "rps": 7.7,
+          "p50_ms": 296.42,
+          "p95_ms": 301.43,
+          "p99_ms": 303.72,
+          "max_ms": 309.46,
           "error_sample": "context deadline exceeded"
         },
         {
           "op": "list_owner",
-          "count": 7,
-          "errors": 3993,
-          "rps": 0.4,
-          "p50_ms": 289.47,
-          "p95_ms": 301.69,
-          "p99_ms": 301.69,
-          "max_ms": 301.69,
+          "count": 13,
+          "errors": 3987,
+          "rps": 0.7,
+          "p50_ms": 296.29,
+          "p95_ms": 303.12,
+          "p99_ms": 303.12,
+          "max_ms": 303.12,
           "error_sample": "context deadline exceeded"
         },
         {
@@ -416,19 +405,8 @@
         },
         {
           "op": "create",
-          "count": 2,
-          "errors": 1998,
-          "rps": 0.1,
-          "p50_ms": 298.99,
-          "p95_ms": 301.31,
-          "p99_ms": 301.31,
-          "max_ms": 301.31,
-          "error_sample": "context deadline exceeded"
-        },
-        {
-          "op": "complete",
           "count": 0,
-          "errors": 2,
+          "errors": 2000,
           "rps": 0,
           "p50_ms": 0,
           "p95_ms": 0,
@@ -451,24 +429,24 @@
       [
         {
           "op": "get",
-          "count": 52,
-          "errors": 7948,
-          "rps": 2.6,
-          "p50_ms": 298.24,
-          "p95_ms": 301.32,
-          "p99_ms": 302.03,
-          "max_ms": 302.03,
+          "count": 198,
+          "errors": 7802,
+          "rps": 9.9,
+          "p50_ms": 294.01,
+          "p95_ms": 300.82,
+          "p99_ms": 302.54,
+          "max_ms": 303.47,
           "error_sample": "context deadline exceeded"
         },
         {
           "op": "list_owner",
-          "count": 12,
-          "errors": 3988,
-          "rps": 0.6,
-          "p50_ms": 295.25,
-          "p95_ms": 301.78,
-          "p99_ms": 301.78,
-          "max_ms": 301.78,
+          "count": 25,
+          "errors": 3975,
+          "rps": 1.3,
+          "p50_ms": 294.39,
+          "p95_ms": 299.48,
+          "p99_ms": 300.47,
+          "max_ms": 300.47,
           "error_sample": "context deadline exceeded"
         },
         {
@@ -484,19 +462,19 @@
         },
         {
           "op": "create",
-          "count": 2,
-          "errors": 1998,
+          "count": 1,
+          "errors": 1999,
           "rps": 0.1,
-          "p50_ms": 297.95,
-          "p95_ms": 298.58,
-          "p99_ms": 298.58,
-          "max_ms": 298.58,
+          "p50_ms": 273.68,
+          "p95_ms": 273.68,
+          "p99_ms": 273.68,
+          "max_ms": 273.68,
           "error_sample": "context deadline exceeded"
         },
         {
           "op": "complete",
           "count": 0,
-          "errors": 2,
+          "errors": 1,
           "rps": 0,
           "p50_ms": 0,
           "p95_ms": 0,
@@ -519,24 +497,24 @@
       [
         {
           "op": "get",
-          "count": 50,
-          "errors": 7950,
-          "rps": 2.5,
-          "p50_ms": 297.07,
-          "p95_ms": 301.25,
-          "p99_ms": 305.69,
-          "max_ms": 305.69,
+          "count": 154,
+          "errors": 7846,
+          "rps": 7.7,
+          "p50_ms": 294.13,
+          "p95_ms": 301.6,
+          "p99_ms": 304.27,
+          "max_ms": 305.09,
           "error_sample": "context deadline exceeded"
         },
         {
           "op": "list_owner",
-          "count": 8,
-          "errors": 3992,
-          "rps": 0.4,
-          "p50_ms": 297.23,
-          "p95_ms": 300.97,
-          "p99_ms": 300.97,
-          "max_ms": 300.97,
+          "count": 29,
+          "errors": 3971,
+          "rps": 1.5,
+          "p50_ms": 294.82,
+          "p95_ms": 306.02,
+          "p99_ms": 307.67,
+          "max_ms": 307.67,
           "error_sample": "context deadline exceeded"
         },
         {
@@ -548,23 +526,12 @@
           "p95_ms": 0,
           "p99_ms": 0,
           "max_ms": 0,
-          "error_sample": "timeout: context deadline exceeded"
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "create",
-          "count": 2,
-          "errors": 1998,
-          "rps": 0.1,
-          "p50_ms": 286.75,
-          "p95_ms": 293.24,
-          "p99_ms": 293.24,
-          "max_ms": 293.24,
-          "error_sample": "timeout: context deadline exceeded"
-        },
-        {
-          "op": "complete",
           "count": 0,
-          "errors": 2,
+          "errors": 2000,
           "rps": 0,
           "p50_ms": 0,
           "p95_ms": 0,
@@ -586,10 +553,10 @@
       ]
     ],
     "error_kinds_total": {
-      "timeout": 47851
+      "timeout": 47440
     },
-    "replica_lag_max_ms": 384.557,
-    "primary_backends_max": 93
+    "replica_lag_max_ms": 469.033,
+    "primary_backends_max": 90
   },
   {
     "stage": {
@@ -610,819 +577,876 @@
     "median": [
       {
         "op": "get",
-        "count": 4000,
-        "errors": 0,
-        "rps": 200,
-        "p50_ms": 1.23,
-        "p95_ms": 3.16,
-        "p99_ms": 6.95,
-        "max_ms": 27.05
-      },
-      {
-        "op": "list_owner",
-        "count": 2000,
-        "errors": 0,
-        "rps": 100,
-        "p50_ms": 2.15,
-        "p95_ms": 4.75,
-        "p99_ms": 8.69,
-        "max_ms": 36.05
-      },
-      {
-        "op": "list_tag",
-        "count": 1000,
-        "errors": 0,
-        "rps": 50,
-        "p50_ms": 2.67,
-        "p95_ms": 6.1,
-        "p99_ms": 10.83,
-        "max_ms": 126.07
-      },
-      {
-        "op": "create",
-        "count": 1000,
-        "errors": 0,
-        "rps": 50,
-        "p50_ms": 4.24,
-        "p95_ms": 8.52,
-        "p99_ms": 58.98,
-        "max_ms": 135.19
-      },
-      {
-        "op": "complete",
-        "count": 1000,
-        "errors": 0,
-        "rps": 50,
-        "p50_ms": 3.27,
-        "p95_ms": 6.93,
-        "p99_ms": 39.99,
-        "max_ms": 45.18
-      },
-      {
-        "op": "flush",
-        "count": 4,
-        "errors": 0,
-        "rps": 0.2,
-        "p50_ms": 83.2,
-        "p95_ms": 133.43,
-        "p99_ms": 133.43,
-        "max_ms": 133.43,
-        "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
-      }
-    ],
-    "reps": [
-      [
-        {
-          "op": "get",
-          "count": 4000,
-          "errors": 0,
-          "rps": 200,
-          "p50_ms": 1.29,
-          "p95_ms": 4.35,
-          "p99_ms": 21.62,
-          "max_ms": 92.84
-        },
-        {
-          "op": "list_owner",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 2.38,
-          "p95_ms": 10.16,
-          "p99_ms": 50.45,
-          "max_ms": 163.58
-        },
-        {
-          "op": "list_tag",
-          "count": 1000,
-          "errors": 0,
-          "rps": 50,
-          "p50_ms": 2.89,
-          "p95_ms": 10.28,
-          "p99_ms": 47.04,
-          "max_ms": 126.07
-        },
-        {
-          "op": "create",
-          "count": 1000,
-          "errors": 0,
-          "rps": 50,
-          "p50_ms": 4.61,
-          "p95_ms": 16.06,
-          "p99_ms": 58.98,
-          "max_ms": 135.19
-        },
-        {
-          "op": "complete",
-          "count": 1000,
-          "errors": 0,
-          "rps": 50,
-          "p50_ms": 3.29,
-          "p95_ms": 9.66,
-          "p99_ms": 43.56,
-          "max_ms": 82.25
-        },
-        {
-          "op": "flush",
-          "count": 3,
-          "errors": 1,
-          "rps": 0.2,
-          "p50_ms": 324.31,
-          "p95_ms": 703.23,
-          "p99_ms": 703.23,
-          "max_ms": 703.23,
-          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
-        }
-      ],
-      [
-        {
-          "op": "get",
-          "count": 4000,
-          "errors": 0,
-          "rps": 200,
-          "p50_ms": 1.19,
-          "p95_ms": 2.6,
-          "p99_ms": 4.49,
-          "max_ms": 18.2
-        },
-        {
-          "op": "list_owner",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 2.06,
-          "p95_ms": 4.05,
-          "p99_ms": 5.97,
-          "max_ms": 15.07
-        },
-        {
-          "op": "list_tag",
-          "count": 1000,
-          "errors": 0,
-          "rps": 50,
-          "p50_ms": 2.57,
-          "p95_ms": 4.61,
-          "p99_ms": 7.53,
-          "max_ms": 248.33
-        },
-        {
-          "op": "create",
-          "count": 1000,
-          "errors": 0,
-          "rps": 50,
-          "p50_ms": 4.12,
-          "p95_ms": 7.37,
-          "p99_ms": 92.56,
-          "max_ms": 289.06
-        },
-        {
-          "op": "complete",
-          "count": 1000,
-          "errors": 0,
-          "rps": 50,
-          "p50_ms": 2.99,
-          "p95_ms": 5.86,
-          "p99_ms": 39.99,
-          "max_ms": 45.18
-        },
-        {
-          "op": "flush",
-          "count": 4,
-          "errors": 0,
-          "rps": 0.2,
-          "p50_ms": 83.2,
-          "p95_ms": 118.82,
-          "p99_ms": 118.82,
-          "max_ms": 118.82
-        }
-      ],
-      [
-        {
-          "op": "get",
-          "count": 4000,
-          "errors": 0,
-          "rps": 200,
-          "p50_ms": 1.23,
-          "p95_ms": 3.16,
-          "p99_ms": 6.95,
-          "max_ms": 27.05
-        },
-        {
-          "op": "list_owner",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 2.15,
-          "p95_ms": 4.75,
-          "p99_ms": 8.69,
-          "max_ms": 36.05
-        },
-        {
-          "op": "list_tag",
-          "count": 1000,
-          "errors": 0,
-          "rps": 50,
-          "p50_ms": 2.67,
-          "p95_ms": 6.1,
-          "p99_ms": 10.83,
-          "max_ms": 34.57
-        },
-        {
-          "op": "create",
-          "count": 1000,
-          "errors": 0,
-          "rps": 50,
-          "p50_ms": 4.24,
-          "p95_ms": 8.52,
-          "p99_ms": 14.17,
-          "max_ms": 24.06
-        },
-        {
-          "op": "complete",
-          "count": 1000,
-          "errors": 0,
-          "rps": 50,
-          "p50_ms": 3.27,
-          "p95_ms": 6.93,
-          "p99_ms": 11.91,
-          "max_ms": 35.89
-        },
-        {
-          "op": "flush",
-          "count": 4,
-          "errors": 0,
-          "rps": 0.2,
-          "p50_ms": 73.18,
-          "p95_ms": 133.43,
-          "p99_ms": 133.43,
-          "max_ms": 133.43
-        }
-      ]
-    ],
-    "error_kinds_total": {
-      "timeout": 1
-    },
-    "replica_lag_max_ms": 41.945,
-    "primary_backends_max": 99
-  },
-  {
-    "stage": {
-      "name": "S1 + schema/indexes/partitioning/planner",
-      "schema": "sis3",
-      "replica": false,
-      "pgbouncer": false,
-      "instances": 3,
-      "pool_per_instance": 32
-    },
-    "load": {
-      "name": "x2 peak",
-      "get_rps": 400,
-      "list_owner_rps": 200,
-      "list_tag_rps": 100,
-      "create_rps": 100
-    },
-    "median": [
-      {
-        "op": "get",
-        "count": 8000,
-        "errors": 0,
-        "rps": 400,
-        "p50_ms": 1.2,
-        "p95_ms": 4.83,
-        "p99_ms": 17.88,
-        "max_ms": 69.15
-      },
-      {
-        "op": "list_owner",
-        "count": 4000,
-        "errors": 0,
-        "rps": 200,
-        "p50_ms": 2.29,
-        "p95_ms": 8.6,
-        "p99_ms": 23.15,
-        "max_ms": 234.44,
-        "error_sample": "timeout: context already done: context deadline exceeded"
-      },
-      {
-        "op": "list_tag",
-        "count": 2000,
-        "errors": 0,
-        "rps": 100,
-        "p50_ms": 2.89,
-        "p95_ms": 10.86,
-        "p99_ms": 24.67,
-        "max_ms": 193.55
-      },
-      {
-        "op": "create",
-        "count": 2000,
-        "errors": 0,
-        "rps": 100,
-        "p50_ms": 4.31,
-        "p95_ms": 23.41,
-        "p99_ms": 134.31,
-        "max_ms": 334.36
-      },
-      {
-        "op": "complete",
-        "count": 2000,
-        "errors": 0,
-        "rps": 100,
-        "p50_ms": 4.01,
-        "p95_ms": 20.05,
-        "p99_ms": 88.94,
-        "max_ms": 346.85
-      },
-      {
-        "op": "flush",
-        "count": 4,
-        "errors": 0,
-        "rps": 0.2,
-        "p50_ms": 190.8,
-        "p95_ms": 229.46,
-        "p99_ms": 229.46,
-        "max_ms": 229.46,
-        "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
-      }
-    ],
-    "reps": [
-      [
-        {
-          "op": "get",
-          "count": 8000,
-          "errors": 0,
-          "rps": 400,
-          "p50_ms": 1.2,
-          "p95_ms": 4.83,
-          "p99_ms": 15.83,
-          "max_ms": 69.15
-        },
-        {
-          "op": "list_owner",
-          "count": 4000,
-          "errors": 0,
-          "rps": 200,
-          "p50_ms": 2.29,
-          "p95_ms": 8.6,
-          "p99_ms": 23.15,
-          "max_ms": 234.44
-        },
-        {
-          "op": "list_tag",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 2.89,
-          "p95_ms": 10.86,
-          "p99_ms": 24.67,
-          "max_ms": 255
-        },
-        {
-          "op": "create",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 4.31,
-          "p95_ms": 23.41,
-          "p99_ms": 134.31,
-          "max_ms": 334.36
-        },
-        {
-          "op": "complete",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 4.01,
-          "p95_ms": 20.05,
-          "p99_ms": 88.94,
-          "max_ms": 346.85
-        },
-        {
-          "op": "flush",
-          "count": 4,
-          "errors": 0,
-          "rps": 0.2,
-          "p50_ms": 134.41,
-          "p95_ms": 143.01,
-          "p99_ms": 143.01,
-          "max_ms": 143.01
-        }
-      ],
-      [
-        {
-          "op": "get",
-          "count": 8000,
-          "errors": 0,
-          "rps": 400,
-          "p50_ms": 1.3,
-          "p95_ms": 13.48,
-          "p99_ms": 44.84,
-          "max_ms": 245.7
-        },
-        {
-          "op": "list_owner",
-          "count": 3999,
-          "errors": 1,
-          "rps": 200,
-          "p50_ms": 2.67,
-          "p95_ms": 26.48,
-          "p99_ms": 78.68,
-          "max_ms": 289.74,
-          "error_sample": "timeout: context already done: context deadline exceeded"
-        },
-        {
-          "op": "list_tag",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 3.18,
-          "p95_ms": 30.39,
-          "p99_ms": 95.86,
-          "max_ms": 193.55
-        },
-        {
-          "op": "create",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 5.15,
-          "p95_ms": 70.05,
-          "p99_ms": 215.76,
-          "max_ms": 366.28
-        },
-        {
-          "op": "complete",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 4.51,
-          "p95_ms": 78.53,
-          "p99_ms": 199.5,
-          "max_ms": 346.85
-        },
-        {
-          "op": "flush",
-          "count": 3,
-          "errors": 1,
-          "rps": 0.2,
-          "p50_ms": 1221.71,
-          "p95_ms": 1497.53,
-          "p99_ms": 1497.53,
-          "max_ms": 1497.53,
-          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
-        }
-      ],
-      [
-        {
-          "op": "get",
-          "count": 8000,
-          "errors": 0,
-          "rps": 400,
-          "p50_ms": 1.12,
-          "p95_ms": 3.8,
-          "p99_ms": 17.88,
-          "max_ms": 63.86
-        },
-        {
-          "op": "list_owner",
-          "count": 4000,
-          "errors": 0,
-          "rps": 200,
-          "p50_ms": 2.07,
-          "p95_ms": 6.35,
-          "p99_ms": 21.17,
-          "max_ms": 51.28
-        },
-        {
-          "op": "list_tag",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 2.49,
-          "p95_ms": 7.38,
-          "p99_ms": 21.4,
-          "max_ms": 52.54
-        },
-        {
-          "op": "create",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 3.98,
-          "p95_ms": 12.15,
-          "p99_ms": 31.66,
-          "max_ms": 74.28
-        },
-        {
-          "op": "complete",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 3.57,
-          "p95_ms": 11.48,
-          "p99_ms": 28.82,
-          "max_ms": 78.53
-        },
-        {
-          "op": "flush",
-          "count": 4,
-          "errors": 0,
-          "rps": 0.2,
-          "p50_ms": 190.8,
-          "p95_ms": 229.46,
-          "p99_ms": 229.46,
-          "max_ms": 229.46
-        }
-      ]
-    ],
-    "error_kinds_total": {
-      "timeout": 2
-    },
-    "replica_lag_max_ms": 63.967,
-    "primary_backends_max": 97
-  },
-  {
-    "stage": {
-      "name": "S2 + read replica",
-      "schema": "sis3",
-      "replica": true,
-      "pgbouncer": false,
-      "instances": 3,
-      "pool_per_instance": 32
-    },
-    "load": {
-      "name": "x1 target",
-      "get_rps": 200,
-      "list_owner_rps": 100,
-      "list_tag_rps": 50,
-      "create_rps": 50
-    },
-    "median": [
-      {
-        "op": "get",
-        "count": 4000,
-        "errors": 0,
-        "rps": 200,
-        "p50_ms": 1.26,
-        "p95_ms": 3.35,
-        "p99_ms": 10.92,
-        "max_ms": 62.69,
+        "count": 3221,
+        "errors": 779,
+        "rps": 161.1,
+        "p50_ms": 85.56,
+        "p95_ms": 492.14,
+        "p99_ms": 619.03,
+        "max_ms": 991.2,
         "error_sample": "context deadline exceeded"
       },
       {
         "op": "list_owner",
-        "count": 2000,
-        "errors": 0,
-        "rps": 100,
-        "p50_ms": 2.28,
-        "p95_ms": 5.03,
-        "p99_ms": 9.91,
-        "max_ms": 131.05,
-        "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        "count": 1262,
+        "errors": 738,
+        "rps": 63.1,
+        "p50_ms": 186.65,
+        "p95_ms": 614.77,
+        "p99_ms": 722.14,
+        "max_ms": 851.08,
+        "error_sample": "ERROR: canceling statement due to user request (SQLSTATE 57014)"
       },
       {
         "op": "list_tag",
-        "count": 997,
-        "errors": 3,
-        "rps": 49.9,
-        "p50_ms": 2.83,
-        "p95_ms": 5.58,
-        "p99_ms": 9.96,
-        "max_ms": 157.74,
-        "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        "count": 727,
+        "errors": 273,
+        "rps": 36.4,
+        "p50_ms": 102.09,
+        "p95_ms": 551.07,
+        "p99_ms": 699.32,
+        "max_ms": 872.98,
+        "error_sample": "context deadline exceeded"
       },
       {
         "op": "create",
-        "count": 1000,
-        "errors": 0,
-        "rps": 50,
-        "p50_ms": 4.2,
-        "p95_ms": 28.59,
-        "p99_ms": 457.08,
-        "max_ms": 593.98,
-        "error_sample": "timeout: context deadline exceeded"
+        "count": 583,
+        "errors": 417,
+        "rps": 29.2,
+        "p50_ms": 193.85,
+        "p95_ms": 565.59,
+        "p99_ms": 664.77,
+        "max_ms": 989.63,
+        "error_sample": "context deadline exceeded"
       },
       {
         "op": "complete",
-        "count": 1000,
-        "errors": 0,
-        "rps": 50,
-        "p50_ms": 3.2,
-        "p95_ms": 22.09,
-        "p99_ms": 87.26,
-        "max_ms": 339.89,
-        "error_sample": "timeout: context deadline exceeded"
+        "count": 357,
+        "errors": 63,
+        "rps": 17.9,
+        "p50_ms": 202.02,
+        "p95_ms": 787.87,
+        "p99_ms": 1099.38,
+        "max_ms": 1302.5,
+        "error_sample": "context deadline exceeded"
       },
       {
         "op": "flush",
-        "count": 4,
-        "errors": 0,
-        "rps": 0.2,
-        "p50_ms": 79.21,
-        "p95_ms": 158.43,
-        "p99_ms": 158.43,
-        "max_ms": 158.43
+        "count": 0,
+        "errors": 4,
+        "rps": 0,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0,
+        "max_ms": 0,
+        "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
       }
     ],
     "reps": [
       [
         {
           "op": "get",
-          "count": 4000,
-          "errors": 0,
-          "rps": 200,
-          "p50_ms": 1.29,
-          "p95_ms": 3.73,
-          "p99_ms": 10.92,
-          "max_ms": 62.69
-        },
-        {
-          "op": "list_owner",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 2.32,
-          "p95_ms": 6.94,
-          "p99_ms": 19.81,
-          "max_ms": 170.09
-        },
-        {
-          "op": "list_tag",
-          "count": 997,
-          "errors": 3,
-          "rps": 49.9,
-          "p50_ms": 2.86,
-          "p95_ms": 7.83,
-          "p99_ms": 22.12,
-          "max_ms": 177.99,
-          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
-        },
-        {
-          "op": "create",
-          "count": 1000,
-          "errors": 0,
-          "rps": 50,
-          "p50_ms": 4.39,
-          "p95_ms": 28.59,
-          "p99_ms": 457.08,
-          "max_ms": 593.98
-        },
-        {
-          "op": "complete",
-          "count": 1000,
-          "errors": 0,
-          "rps": 50,
-          "p50_ms": 3.2,
-          "p95_ms": 22.09,
-          "p99_ms": 87.26,
-          "max_ms": 706.64
-        },
-        {
-          "op": "flush",
-          "count": 4,
-          "errors": 0,
-          "rps": 0.2,
-          "p50_ms": 133.63,
-          "p95_ms": 216.58,
-          "p99_ms": 216.58,
-          "max_ms": 216.58
-        }
-      ],
-      [
-        {
-          "op": "get",
-          "count": 4000,
-          "errors": 0,
-          "rps": 200,
-          "p50_ms": 1.17,
-          "p95_ms": 2.75,
-          "p99_ms": 5.2,
-          "max_ms": 18.05
-        },
-        {
-          "op": "list_owner",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 2.11,
-          "p95_ms": 4.74,
-          "p99_ms": 8.02,
-          "max_ms": 109.25
-        },
-        {
-          "op": "list_tag",
-          "count": 1000,
-          "errors": 0,
-          "rps": 50,
-          "p50_ms": 2.54,
-          "p95_ms": 5.27,
-          "p99_ms": 7.88,
-          "max_ms": 29.4
-        },
-        {
-          "op": "create",
-          "count": 1000,
-          "errors": 0,
-          "rps": 50,
-          "p50_ms": 3.87,
-          "p95_ms": 7.45,
-          "p99_ms": 15.49,
-          "max_ms": 100.49
-        },
-        {
-          "op": "complete",
-          "count": 1000,
-          "errors": 0,
-          "rps": 50,
-          "p50_ms": 2.94,
-          "p95_ms": 6.41,
-          "p99_ms": 12,
-          "max_ms": 27.4
-        },
-        {
-          "op": "flush",
-          "count": 4,
-          "errors": 0,
-          "rps": 0.2,
-          "p50_ms": 79.21,
-          "p95_ms": 158.43,
-          "p99_ms": 158.43,
-          "max_ms": 158.43
-        }
-      ],
-      [
-        {
-          "op": "get",
-          "count": 3997,
-          "errors": 3,
-          "rps": 199.9,
-          "p50_ms": 1.26,
-          "p95_ms": 3.35,
-          "p99_ms": 11.11,
-          "max_ms": 489.53,
+          "count": 3221,
+          "errors": 779,
+          "rps": 161.1,
+          "p50_ms": 85.56,
+          "p95_ms": 492.14,
+          "p99_ms": 549.06,
+          "max_ms": 765.4,
           "error_sample": "context deadline exceeded"
         },
         {
           "op": "list_owner",
-          "count": 1994,
-          "errors": 6,
-          "rps": 99.7,
-          "p50_ms": 2.28,
-          "p95_ms": 5.03,
-          "p99_ms": 9.91,
-          "max_ms": 131.05,
-          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+          "count": 1262,
+          "errors": 738,
+          "rps": 63.1,
+          "p50_ms": 186.65,
+          "p95_ms": 614.77,
+          "p99_ms": 714.57,
+          "max_ms": 851.08,
+          "error_sample": "ERROR: canceling statement due to user request (SQLSTATE 57014)"
         },
         {
           "op": "list_tag",
-          "count": 995,
-          "errors": 5,
-          "rps": 49.8,
-          "p50_ms": 2.83,
-          "p95_ms": 5.58,
-          "p99_ms": 9.96,
-          "max_ms": 157.74,
-          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+          "count": 727,
+          "errors": 273,
+          "rps": 36.4,
+          "p50_ms": 102.09,
+          "p95_ms": 542.09,
+          "p99_ms": 651.21,
+          "max_ms": 872.98,
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "create",
-          "count": 943,
-          "errors": 57,
-          "rps": 47.2,
-          "p50_ms": 4.2,
-          "p95_ms": 481.8,
-          "p99_ms": 1173.99,
-          "max_ms": 1340.94,
-          "error_sample": "timeout: context deadline exceeded"
+          "count": 583,
+          "errors": 417,
+          "rps": 29.2,
+          "p50_ms": 193.85,
+          "p95_ms": 540.46,
+          "p99_ms": 648.15,
+          "max_ms": 1050.16,
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "complete",
-          "count": 932,
-          "errors": 11,
-          "rps": 46.6,
-          "p50_ms": 3.22,
-          "p95_ms": 77.96,
-          "p99_ms": 218.15,
-          "max_ms": 339.89,
-          "error_sample": "timeout: context deadline exceeded"
+          "count": 357,
+          "errors": 226,
+          "rps": 17.9,
+          "p50_ms": 202.02,
+          "p95_ms": 787.87,
+          "p99_ms": 1099.93,
+          "max_ms": 1309.8,
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "flush",
-          "count": 4,
-          "errors": 0,
-          "rps": 0.2,
-          "p50_ms": 76.74,
-          "p95_ms": 99.58,
-          "p99_ms": 99.58,
-          "max_ms": 99.58
+          "count": 0,
+          "errors": 4,
+          "rps": 0,
+          "p50_ms": 0,
+          "p95_ms": 0,
+          "p99_ms": 0,
+          "max_ms": 0,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        }
+      ],
+      [
+        {
+          "op": "get",
+          "count": 3651,
+          "errors": 349,
+          "rps": 182.6,
+          "p50_ms": 49.48,
+          "p95_ms": 483.6,
+          "p99_ms": 619.03,
+          "max_ms": 991.2,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_owner",
+          "count": 1532,
+          "errors": 468,
+          "rps": 76.6,
+          "p50_ms": 68.64,
+          "p95_ms": 611.54,
+          "p99_ms": 722.14,
+          "max_ms": 844,
+          "error_sample": "ERROR: canceling statement due to user request (SQLSTATE 57014)"
+        },
+        {
+          "op": "list_tag",
+          "count": 835,
+          "errors": 165,
+          "rps": 41.8,
+          "p50_ms": 66.83,
+          "p95_ms": 551.07,
+          "p99_ms": 699.32,
+          "max_ms": 834.09,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "create",
+          "count": 721,
+          "errors": 279,
+          "rps": 36.1,
+          "p50_ms": 127.98,
+          "p95_ms": 579.82,
+          "p99_ms": 747.08,
+          "max_ms": 989.63,
+          "error_sample": "timeout: context already done: context deadline exceeded"
+        },
+        {
+          "op": "complete",
+          "count": 658,
+          "errors": 63,
+          "rps": 32.9,
+          "p50_ms": 103.44,
+          "p95_ms": 701.03,
+          "p99_ms": 1099.38,
+          "max_ms": 1302.5,
+          "error_sample": "timeout: context already done: context deadline exceeded"
+        },
+        {
+          "op": "flush",
+          "count": 2,
+          "errors": 2,
+          "rps": 0.1,
+          "p50_ms": 408.62,
+          "p95_ms": 1239.14,
+          "p99_ms": 1239.14,
+          "max_ms": 1239.14,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        }
+      ],
+      [
+        {
+          "op": "get",
+          "count": 1220,
+          "errors": 2780,
+          "rps": 61,
+          "p50_ms": 135.23,
+          "p95_ms": 613.15,
+          "p99_ms": 804.36,
+          "max_ms": 2319.55,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_owner",
+          "count": 459,
+          "errors": 1541,
+          "rps": 23,
+          "p50_ms": 215.51,
+          "p95_ms": 652.38,
+          "p99_ms": 833.7,
+          "max_ms": 2300.59,
+          "error_sample": "ERROR: canceling statement due to user request (SQLSTATE 57014)"
+        },
+        {
+          "op": "list_tag",
+          "count": 234,
+          "errors": 766,
+          "rps": 11.7,
+          "p50_ms": 169.77,
+          "p95_ms": 629.68,
+          "p99_ms": 1012.8,
+          "max_ms": 2334.67,
+          "error_sample": "ERROR: canceling statement due to user request (SQLSTATE 57014)"
+        },
+        {
+          "op": "create",
+          "count": 179,
+          "errors": 821,
+          "rps": 9,
+          "p50_ms": 217.17,
+          "p95_ms": 565.59,
+          "p99_ms": 664.77,
+          "max_ms": 682.11,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "complete",
+          "count": 144,
+          "errors": 35,
+          "rps": 7.2,
+          "p50_ms": 292.42,
+          "p95_ms": 794.74,
+          "p99_ms": 996.49,
+          "max_ms": 1000.06,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "flush",
+          "count": 0,
+          "errors": 4,
+          "rps": 0,
+          "p50_ms": 0,
+          "p95_ms": 0,
+          "p99_ms": 0,
+          "max_ms": 0,
+          "error_sample": "ERROR: canceling statement due to user request (SQLSTATE 57014)"
         }
       ]
     ],
     "error_kinds_total": {
-      "timeout": 85
+      "timeout": 9710
     },
-    "replica_lag_max_ms": 1232.251,
-    "primary_backends_max": 106
+    "replica_lag_max_ms": 1801.76,
+    "primary_backends_max": 96
+  },
+  {
+    "stage": {
+      "name": "S1 + schema/indexes/partitioning/planner",
+      "schema": "sis3",
+      "replica": false,
+      "pgbouncer": false,
+      "instances": 3,
+      "pool_per_instance": 32
+    },
+    "load": {
+      "name": "x2 peak",
+      "get_rps": 400,
+      "list_owner_rps": 200,
+      "list_tag_rps": 100,
+      "create_rps": 100
+    },
+    "median": [
+      {
+        "op": "get",
+        "count": 3687,
+        "errors": 4313,
+        "rps": 184.4,
+        "p50_ms": 340.86,
+        "p95_ms": 533.2,
+        "p99_ms": 610.49,
+        "max_ms": 799.66,
+        "error_sample": "context deadline exceeded"
+      },
+      {
+        "op": "list_owner",
+        "count": 1636,
+        "errors": 2364,
+        "rps": 81.8,
+        "p50_ms": 474.53,
+        "p95_ms": 638.57,
+        "p99_ms": 721.92,
+        "max_ms": 819.42,
+        "error_sample": "context deadline exceeded"
+      },
+      {
+        "op": "list_tag",
+        "count": 791,
+        "errors": 1209,
+        "rps": 39.6,
+        "p50_ms": 349.65,
+        "p95_ms": 616.62,
+        "p99_ms": 651.62,
+        "max_ms": 756.02,
+        "error_sample": "context deadline exceeded"
+      },
+      {
+        "op": "create",
+        "count": 134,
+        "errors": 1866,
+        "rps": 6.7,
+        "p50_ms": 533.69,
+        "p95_ms": 714.51,
+        "p99_ms": 753.81,
+        "max_ms": 754.67,
+        "error_sample": "context deadline exceeded"
+      },
+      {
+        "op": "complete",
+        "count": 7,
+        "errors": 127,
+        "rps": 0.4,
+        "p50_ms": 188.22,
+        "p95_ms": 801.08,
+        "p99_ms": 801.08,
+        "max_ms": 801.08,
+        "error_sample": "timeout: context already done: context deadline exceeded"
+      },
+      {
+        "op": "flush",
+        "count": 0,
+        "errors": 4,
+        "rps": 0,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0,
+        "max_ms": 0,
+        "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+      }
+    ],
+    "reps": [
+      [
+        {
+          "op": "get",
+          "count": 2273,
+          "errors": 5727,
+          "rps": 113.7,
+          "p50_ms": 348.91,
+          "p95_ms": 550.52,
+          "p99_ms": 648.94,
+          "max_ms": 825.78,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_owner",
+          "count": 920,
+          "errors": 3080,
+          "rps": 46,
+          "p50_ms": 529.61,
+          "p95_ms": 720.47,
+          "p99_ms": 755.09,
+          "max_ms": 914.86,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_tag",
+          "count": 465,
+          "errors": 1535,
+          "rps": 23.3,
+          "p50_ms": 464.51,
+          "p95_ms": 649.35,
+          "p99_ms": 752.74,
+          "max_ms": 943.03,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "create",
+          "count": 35,
+          "errors": 1965,
+          "rps": 1.8,
+          "p50_ms": 539.12,
+          "p95_ms": 911.3,
+          "p99_ms": 954.49,
+          "max_ms": 954.49,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "complete",
+          "count": 0,
+          "errors": 35,
+          "rps": 0,
+          "p50_ms": 0,
+          "p95_ms": 0,
+          "p99_ms": 0,
+          "max_ms": 0,
+          "error_sample": "timeout: context already done: context deadline exceeded"
+        },
+        {
+          "op": "flush",
+          "count": 0,
+          "errors": 4,
+          "rps": 0,
+          "p50_ms": 0,
+          "p95_ms": 0,
+          "p99_ms": 0,
+          "max_ms": 0,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        }
+      ],
+      [
+        {
+          "op": "get",
+          "count": 3687,
+          "errors": 4313,
+          "rps": 184.4,
+          "p50_ms": 340.86,
+          "p95_ms": 533.2,
+          "p99_ms": 610.49,
+          "max_ms": 799.66,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_owner",
+          "count": 1636,
+          "errors": 2364,
+          "rps": 81.8,
+          "p50_ms": 474.53,
+          "p95_ms": 638.57,
+          "p99_ms": 721.92,
+          "max_ms": 819.42,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_tag",
+          "count": 791,
+          "errors": 1209,
+          "rps": 39.6,
+          "p50_ms": 349.65,
+          "p95_ms": 616.62,
+          "p99_ms": 651.62,
+          "max_ms": 756.02,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "create",
+          "count": 134,
+          "errors": 1866,
+          "rps": 6.7,
+          "p50_ms": 533.69,
+          "p95_ms": 714.51,
+          "p99_ms": 753.81,
+          "max_ms": 754.67,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "complete",
+          "count": 7,
+          "errors": 127,
+          "rps": 0.4,
+          "p50_ms": 188.22,
+          "p95_ms": 801.08,
+          "p99_ms": 801.08,
+          "max_ms": 801.08,
+          "error_sample": "timeout: context already done: context deadline exceeded"
+        },
+        {
+          "op": "flush",
+          "count": 0,
+          "errors": 4,
+          "rps": 0,
+          "p50_ms": 0,
+          "p95_ms": 0,
+          "p99_ms": 0,
+          "max_ms": 0,
+          "error_sample": "failed to connect to `user=imagehost database=bench_sis3`: 172.23.0.2:5432 (postgres): failed to receive message: timeout: context deadline exceeded"
+        }
+      ],
+      [
+        {
+          "op": "get",
+          "count": 4148,
+          "errors": 3852,
+          "rps": 207.4,
+          "p50_ms": 336.71,
+          "p95_ms": 528.76,
+          "p99_ms": 554.82,
+          "max_ms": 725.33,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_owner",
+          "count": 1857,
+          "errors": 2143,
+          "rps": 92.9,
+          "p50_ms": 458.64,
+          "p95_ms": 626.44,
+          "p99_ms": 696.57,
+          "max_ms": 811.38,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_tag",
+          "count": 948,
+          "errors": 1052,
+          "rps": 47.4,
+          "p50_ms": 346.89,
+          "p95_ms": 555.39,
+          "p99_ms": 647.95,
+          "max_ms": 750.96,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "create",
+          "count": 206,
+          "errors": 1794,
+          "rps": 10.3,
+          "p50_ms": 519.33,
+          "p95_ms": 635.37,
+          "p99_ms": 710.47,
+          "max_ms": 720.65,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "complete",
+          "count": 14,
+          "errors": 192,
+          "rps": 0.7,
+          "p50_ms": 991.7,
+          "p95_ms": 1287.78,
+          "p99_ms": 1287.78,
+          "max_ms": 1287.78,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "flush",
+          "count": 0,
+          "errors": 4,
+          "rps": 0,
+          "p50_ms": 0,
+          "p95_ms": 0,
+          "p99_ms": 0,
+          "max_ms": 0,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        }
+      ]
+    ],
+    "error_kinds_total": {
+      "other": 22,
+      "timeout": 31244
+    },
+    "replica_lag_max_ms": 586.256,
+    "primary_backends_max": 90
+  },
+  {
+    "stage": {
+      "name": "S2 + read replica",
+      "schema": "sis3",
+      "replica": true,
+      "pgbouncer": false,
+      "instances": 3,
+      "pool_per_instance": 32
+    },
+    "load": {
+      "name": "x1 target",
+      "get_rps": 200,
+      "list_owner_rps": 100,
+      "list_tag_rps": 50,
+      "create_rps": 50
+    },
+    "median": [
+      {
+        "op": "get",
+        "count": 3904,
+        "errors": 96,
+        "rps": 195.2,
+        "p50_ms": 1.75,
+        "p95_ms": 183.74,
+        "p99_ms": 474.2,
+        "max_ms": 976.62,
+        "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+      },
+      {
+        "op": "list_owner",
+        "count": 1850,
+        "errors": 150,
+        "rps": 92.5,
+        "p50_ms": 4.37,
+        "p95_ms": 142.3,
+        "p99_ms": 350.45,
+        "max_ms": 664.22,
+        "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+      },
+      {
+        "op": "list_tag",
+        "count": 954,
+        "errors": 46,
+        "rps": 47.7,
+        "p50_ms": 2.29,
+        "p95_ms": 82.98,
+        "p99_ms": 350.53,
+        "max_ms": 785.63,
+        "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+      },
+      {
+        "op": "create",
+        "count": 906,
+        "errors": 94,
+        "rps": 45.3,
+        "p50_ms": 3.11,
+        "p95_ms": 315.86,
+        "p99_ms": 580.04,
+        "max_ms": 757.17,
+        "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+      },
+      {
+        "op": "complete",
+        "count": 891,
+        "errors": 15,
+        "rps": 44.6,
+        "p50_ms": 1.87,
+        "p95_ms": 387.44,
+        "p99_ms": 687.62,
+        "max_ms": 1304.82,
+        "error_sample": "timeout: context already done: context deadline exceeded"
+      },
+      {
+        "op": "flush",
+        "count": 3,
+        "errors": 1,
+        "rps": 0.2,
+        "p50_ms": 120.4,
+        "p95_ms": 212.81,
+        "p99_ms": 212.81,
+        "max_ms": 212.81,
+        "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+      }
+    ],
+    "reps": [
+      [
+        {
+          "op": "get",
+          "count": 3915,
+          "errors": 85,
+          "rps": 195.8,
+          "p50_ms": 1.7,
+          "p95_ms": 125.1,
+          "p99_ms": 284.29,
+          "max_ms": 896.92,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        },
+        {
+          "op": "list_owner",
+          "count": 1851,
+          "errors": 149,
+          "rps": 92.6,
+          "p50_ms": 5.33,
+          "p95_ms": 135.26,
+          "p99_ms": 308.48,
+          "max_ms": 625.46,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        },
+        {
+          "op": "list_tag",
+          "count": 971,
+          "errors": 29,
+          "rps": 48.6,
+          "p50_ms": 2.2,
+          "p95_ms": 64.77,
+          "p99_ms": 306.62,
+          "max_ms": 579.71,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        },
+        {
+          "op": "create",
+          "count": 916,
+          "errors": 84,
+          "rps": 45.8,
+          "p50_ms": 3.11,
+          "p95_ms": 294.74,
+          "p99_ms": 533.75,
+          "max_ms": 722.65,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        },
+        {
+          "op": "complete",
+          "count": 905,
+          "errors": 11,
+          "rps": 45.3,
+          "p50_ms": 1.87,
+          "p95_ms": 304.71,
+          "p99_ms": 604.43,
+          "max_ms": 790.1,
+          "error_sample": "timeout: context already done: context deadline exceeded"
+        },
+        {
+          "op": "flush",
+          "count": 3,
+          "errors": 1,
+          "rps": 0.2,
+          "p50_ms": 400.16,
+          "p95_ms": 1145.31,
+          "p99_ms": 1145.31,
+          "max_ms": 1145.31,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        }
+      ],
+      [
+        {
+          "op": "get",
+          "count": 3904,
+          "errors": 96,
+          "rps": 195.2,
+          "p50_ms": 1.75,
+          "p95_ms": 183.74,
+          "p99_ms": 474.2,
+          "max_ms": 976.62,
+          "error_sample": "ERROR: prepared statement \"stmtcache_aa1dfea43c0cda69aca8d1fbe57d112126a138d4333939e1\" already exists (SQLSTATE 42P05)"
+        },
+        {
+          "op": "list_owner",
+          "count": 1850,
+          "errors": 150,
+          "rps": 92.5,
+          "p50_ms": 4.12,
+          "p95_ms": 142.3,
+          "p99_ms": 350.45,
+          "max_ms": 702.08,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        },
+        {
+          "op": "list_tag",
+          "count": 954,
+          "errors": 46,
+          "rps": 47.7,
+          "p50_ms": 2.29,
+          "p95_ms": 82.98,
+          "p99_ms": 350.53,
+          "max_ms": 1089.79,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        },
+        {
+          "op": "create",
+          "count": 906,
+          "errors": 94,
+          "rps": 45.3,
+          "p50_ms": 3.04,
+          "p95_ms": 315.86,
+          "p99_ms": 580.04,
+          "max_ms": 757.17,
+          "error_sample": "timeout: context already done: context deadline exceeded"
+        },
+        {
+          "op": "complete",
+          "count": 891,
+          "errors": 15,
+          "rps": 44.6,
+          "p50_ms": 1.79,
+          "p95_ms": 387.44,
+          "p99_ms": 687.62,
+          "max_ms": 1304.82,
+          "error_sample": "ERROR: prepared statement \"stmtcache_aa1dfea43c0cda69aca8d1fbe57d112126a138d4333939e1\" already exists (SQLSTATE 42P05)"
+        },
+        {
+          "op": "flush",
+          "count": 3,
+          "errors": 1,
+          "rps": 0.2,
+          "p50_ms": 120.4,
+          "p95_ms": 212.81,
+          "p99_ms": 212.81,
+          "max_ms": 212.81,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        }
+      ],
+      [
+        {
+          "op": "get",
+          "count": 3766,
+          "errors": 234,
+          "rps": 188.3,
+          "p50_ms": 25.88,
+          "p95_ms": 338.41,
+          "p99_ms": 597.16,
+          "max_ms": 978.14,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "list_owner",
+          "count": 1649,
+          "errors": 351,
+          "rps": 82.5,
+          "p50_ms": 4.37,
+          "p95_ms": 265.38,
+          "p99_ms": 520.18,
+          "max_ms": 664.22,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        },
+        {
+          "op": "list_tag",
+          "count": 926,
+          "errors": 74,
+          "rps": 46.3,
+          "p50_ms": 2.51,
+          "p95_ms": 179.96,
+          "p99_ms": 484.34,
+          "max_ms": 785.63,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        },
+        {
+          "op": "create",
+          "count": 740,
+          "errors": 260,
+          "rps": 37,
+          "p50_ms": 57.88,
+          "p95_ms": 545.83,
+          "p99_ms": 701.19,
+          "max_ms": 803.17,
+          "error_sample": "context deadline exceeded"
+        },
+        {
+          "op": "complete",
+          "count": 700,
+          "errors": 40,
+          "rps": 35,
+          "p50_ms": 17.34,
+          "p95_ms": 484.29,
+          "p99_ms": 802.7,
+          "max_ms": 1410.18,
+          "error_sample": "ERROR: canceling statement due to user request (SQLSTATE 57014)"
+        },
+        {
+          "op": "flush",
+          "count": 0,
+          "errors": 4,
+          "rps": 0,
+          "p50_ms": 0,
+          "p95_ms": 0,
+          "p99_ms": 0,
+          "max_ms": 0,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        }
+      ]
+    ],
+    "error_kinds_total": {
+      "other": 67,
+      "timeout": 1657
+    },
+    "replica_lag_max_ms": 1656.47,
+    "primary_backends_max": 96
   },
   {
     "stage": {
@@ -1443,262 +1467,283 @@
     "median": [
       {
         "op": "get",
-        "count": 8000,
-        "errors": 0,
-        "rps": 400,
-        "p50_ms": 1.17,
-        "p95_ms": 4.25,
-        "p99_ms": 18,
-        "max_ms": 68.86
+        "count": 6758,
+        "errors": 1242,
+        "rps": 337.9,
+        "p50_ms": 52.34,
+        "p95_ms": 501.29,
+        "p99_ms": 607.72,
+        "max_ms": 939.97,
+        "error_sample": "context deadline exceeded"
       },
       {
         "op": "list_owner",
-        "count": 4000,
-        "errors": 0,
-        "rps": 200,
-        "p50_ms": 2.38,
-        "p95_ms": 10.66,
-        "p99_ms": 67.83,
-        "max_ms": 198.61,
-        "error_sample": "timeout: context already done: context deadline exceeded"
+        "count": 2971,
+        "errors": 1029,
+        "rps": 148.6,
+        "p50_ms": 3.02,
+        "p95_ms": 344.98,
+        "p99_ms": 642.02,
+        "max_ms": 842.12,
+        "error_sample": "ERROR: prepared statement \"stmtcache_384057c73047b4fa0681e05ee4c12b4b20eb280c01a066f2\" already exists (SQLSTATE 42P05)"
       },
       {
         "op": "list_tag",
-        "count": 2000,
-        "errors": 0,
-        "rps": 100,
-        "p50_ms": 2.87,
-        "p95_ms": 12.5,
-        "p99_ms": 47.83,
-        "max_ms": 207.22,
-        "error_sample": "timeout: context already done: context deadline exceeded"
+        "count": 1758,
+        "errors": 242,
+        "rps": 87.9,
+        "p50_ms": 2.4,
+        "p95_ms": 325.56,
+        "p99_ms": 583.77,
+        "max_ms": 910.17,
+        "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
       },
       {
         "op": "create",
-        "count": 2000,
-        "errors": 0,
-        "rps": 100,
-        "p50_ms": 4.16,
-        "p95_ms": 19.28,
-        "p99_ms": 61.59,
-        "max_ms": 176.64
+        "count": 1331,
+        "errors": 669,
+        "rps": 66.6,
+        "p50_ms": 89.97,
+        "p95_ms": 517.71,
+        "p99_ms": 620.83,
+        "max_ms": 759.7,
+        "error_sample": "context deadline exceeded"
       },
       {
         "op": "complete",
-        "count": 2000,
-        "errors": 0,
-        "rps": 100,
-        "p50_ms": 3.92,
-        "p95_ms": 19.58,
-        "p99_ms": 47.4,
-        "max_ms": 218.52
+        "count": 1088,
+        "errors": 242,
+        "rps": 54.4,
+        "p50_ms": 98.09,
+        "p95_ms": 595.02,
+        "p99_ms": 1000.76,
+        "max_ms": 1217.53,
+        "error_sample": "context deadline exceeded"
       },
       {
         "op": "flush",
-        "count": 4,
-        "errors": 0,
-        "rps": 0.2,
-        "p50_ms": 164.11,
-        "p95_ms": 282.62,
-        "p99_ms": 282.62,
-        "max_ms": 282.62
+        "count": 1,
+        "errors": 3,
+        "rps": 0.1,
+        "p50_ms": 164.41,
+        "p95_ms": 164.41,
+        "p99_ms": 164.41,
+        "max_ms": 164.41,
+        "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
       }
     ],
     "reps": [
       [
         {
           "op": "get",
-          "count": 8000,
-          "errors": 0,
-          "rps": 400,
-          "p50_ms": 1.16,
-          "p95_ms": 4.96,
-          "p99_ms": 18.14,
-          "max_ms": 260.85
+          "count": 6872,
+          "errors": 1128,
+          "rps": 343.6,
+          "p50_ms": 21.67,
+          "p95_ms": 501.29,
+          "p99_ms": 607.72,
+          "max_ms": 1192.41,
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "list_owner",
-          "count": 3964,
-          "errors": 36,
-          "rps": 198.2,
-          "p50_ms": 2.52,
-          "p95_ms": 24.9,
-          "p99_ms": 216.94,
-          "max_ms": 726.46,
-          "error_sample": "timeout: context already done: context deadline exceeded"
+          "count": 2971,
+          "errors": 1029,
+          "rps": 148.6,
+          "p50_ms": 3.29,
+          "p95_ms": 474.26,
+          "p99_ms": 636.19,
+          "max_ms": 842.12,
+          "error_sample": "ERROR: prepared statement \"stmtcache_384057c73047b4fa0681e05ee4c12b4b20eb280c01a066f2\" already exists (SQLSTATE 42P05)"
         },
         {
           "op": "list_tag",
-          "count": 1978,
-          "errors": 22,
-          "rps": 98.9,
-          "p50_ms": 3.05,
-          "p95_ms": 33.49,
-          "p99_ms": 207.11,
-          "max_ms": 682.55,
-          "error_sample": "timeout: context already done: context deadline exceeded"
+          "count": 1758,
+          "errors": 242,
+          "rps": 87.9,
+          "p50_ms": 2.5,
+          "p95_ms": 336.33,
+          "p99_ms": 537.83,
+          "max_ms": 722.68,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
         },
         {
           "op": "create",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 4.3,
-          "p95_ms": 19.28,
-          "p99_ms": 49.7,
-          "max_ms": 122.7
+          "count": 1417,
+          "errors": 583,
+          "rps": 70.9,
+          "p50_ms": 17.3,
+          "p95_ms": 517.71,
+          "p99_ms": 620.83,
+          "max_ms": 759.7,
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "complete",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 3.92,
-          "p95_ms": 16.15,
-          "p99_ms": 33.14,
-          "max_ms": 119.49
+          "count": 1237,
+          "errors": 180,
+          "rps": 61.9,
+          "p50_ms": 2.61,
+          "p95_ms": 593.76,
+          "p99_ms": 829.26,
+          "max_ms": 1111.83,
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "flush",
-          "count": 4,
-          "errors": 0,
-          "rps": 0.2,
-          "p50_ms": 176.5,
-          "p95_ms": 530.45,
-          "p99_ms": 530.45,
-          "max_ms": 530.45
+          "count": 1,
+          "errors": 3,
+          "rps": 0.1,
+          "p50_ms": 115.21,
+          "p95_ms": 115.21,
+          "p99_ms": 115.21,
+          "max_ms": 115.21,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
         }
       ],
       [
         {
           "op": "get",
-          "count": 8000,
-          "errors": 0,
-          "rps": 400,
-          "p50_ms": 1.18,
-          "p95_ms": 4.25,
-          "p99_ms": 14.51,
-          "max_ms": 47.97
+          "count": 6545,
+          "errors": 1455,
+          "rps": 327.3,
+          "p50_ms": 52.34,
+          "p95_ms": 501.53,
+          "p99_ms": 625.39,
+          "max_ms": 939.97,
+          "error_sample": "ERROR: canceling statement due to user request (SQLSTATE 57014)"
         },
         {
           "op": "list_owner",
-          "count": 4000,
-          "errors": 0,
-          "rps": 200,
-          "p50_ms": 2.38,
-          "p95_ms": 7.77,
-          "p99_ms": 21.48,
-          "max_ms": 60.64
+          "count": 2736,
+          "errors": 1264,
+          "rps": 136.8,
+          "p50_ms": 2.61,
+          "p95_ms": 344.98,
+          "p99_ms": 654.4,
+          "max_ms": 1156.91,
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "list_tag",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 2.86,
-          "p95_ms": 8.48,
-          "p99_ms": 23.85,
-          "max_ms": 94.22
+          "count": 1720,
+          "errors": 280,
+          "rps": 86,
+          "p50_ms": 2.05,
+          "p95_ms": 325.56,
+          "p99_ms": 583.77,
+          "max_ms": 1289.31,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
         },
         {
           "op": "create",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 4.16,
-          "p95_ms": 18.54,
-          "p99_ms": 61.59,
-          "max_ms": 176.64
+          "count": 1248,
+          "errors": 752,
+          "rps": 62.4,
+          "p50_ms": 89.97,
+          "p95_ms": 512.83,
+          "p99_ms": 601.57,
+          "max_ms": 739.63,
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "complete",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 3.93,
-          "p95_ms": 19.58,
-          "p99_ms": 47.4,
-          "max_ms": 218.52
+          "count": 1006,
+          "errors": 242,
+          "rps": 50.3,
+          "p50_ms": 98.09,
+          "p95_ms": 595.02,
+          "p99_ms": 1000.76,
+          "max_ms": 1217.53,
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "flush",
-          "count": 4,
-          "errors": 0,
-          "rps": 0.2,
-          "p50_ms": 164.11,
-          "p95_ms": 234.34,
-          "p99_ms": 234.34,
-          "max_ms": 234.34
+          "count": 1,
+          "errors": 3,
+          "rps": 0.1,
+          "p50_ms": 509.34,
+          "p95_ms": 509.34,
+          "p99_ms": 509.34,
+          "max_ms": 509.34,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
         }
       ],
       [
         {
           "op": "get",
-          "count": 8000,
-          "errors": 0,
-          "rps": 400,
-          "p50_ms": 1.17,
-          "p95_ms": 4.12,
-          "p99_ms": 18,
-          "max_ms": 68.86
+          "count": 6758,
+          "errors": 1242,
+          "rps": 337.9,
+          "p50_ms": 69.72,
+          "p95_ms": 496.82,
+          "p99_ms": 602.84,
+          "max_ms": 916.53,
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "list_owner",
-          "count": 4000,
-          "errors": 0,
-          "rps": 200,
-          "p50_ms": 2.37,
-          "p95_ms": 10.66,
-          "p99_ms": 67.83,
-          "max_ms": 198.61
+          "count": 3181,
+          "errors": 819,
+          "rps": 159.1,
+          "p50_ms": 3.02,
+          "p95_ms": 341.4,
+          "p99_ms": 642.02,
+          "max_ms": 835.72,
+          "error_sample": "ERROR: prepared statement \"stmtcache_384057c73047b4fa0681e05ee4c12b4b20eb280c01a066f2\" already exists (SQLSTATE 42P05)"
         },
         {
           "op": "list_tag",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 2.87,
-          "p95_ms": 12.5,
-          "p99_ms": 47.83,
-          "max_ms": 207.22
+          "count": 1806,
+          "errors": 194,
+          "rps": 90.3,
+          "p50_ms": 2.4,
+          "p95_ms": 253.02,
+          "p99_ms": 615.46,
+          "max_ms": 910.17,
+          "error_sample": "ERROR: canceling statement due to user request (SQLSTATE 57014)"
         },
         {
           "op": "create",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 4.11,
-          "p95_ms": 23.27,
-          "p99_ms": 82.11,
-          "max_ms": 228.9
+          "count": 1331,
+          "errors": 669,
+          "rps": 66.6,
+          "p50_ms": 118.05,
+          "p95_ms": 541.02,
+          "p99_ms": 662.89,
+          "max_ms": 819.81,
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "complete",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 3.92,
-          "p95_ms": 20,
-          "p99_ms": 59.11,
-          "max_ms": 244.37
+          "count": 1088,
+          "errors": 243,
+          "rps": 54.4,
+          "p50_ms": 102.8,
+          "p95_ms": 697.13,
+          "p99_ms": 1121.33,
+          "max_ms": 1300.35,
+          "error_sample": "context deadline exceeded"
         },
         {
           "op": "flush",
-          "count": 4,
-          "errors": 0,
-          "rps": 0.2,
-          "p50_ms": 112.98,
-          "p95_ms": 282.62,
-          "p99_ms": 282.62,
-          "max_ms": 282.62
+          "count": 1,
+          "errors": 3,
+          "rps": 0.1,
+          "p50_ms": 164.41,
+          "p95_ms": 164.41,
+          "p99_ms": 164.41,
+          "max_ms": 164.41,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
         }
       ]
     ],
     "error_kinds_total": {
-      "timeout": 58
+      "other": 347,
+      "timeout": 9984
     },
-    "replica_lag_max_ms": 184.367,
-    "primary_backends_max": 86
+    "replica_lag_max_ms": 2010.776,
+    "primary_backends_max": 96
   },
   {
     "stage": {
@@ -1722,64 +1767,60 @@
         "count": 4000,
         "errors": 0,
         "rps": 200,
-        "p50_ms": 1.34,
-        "p95_ms": 2.99,
-        "p99_ms": 5.93,
-        "max_ms": 35.42,
-        "error_sample": "timeout: context already done: context deadline exceeded"
+        "p50_ms": 1.49,
+        "p95_ms": 2.86,
+        "p99_ms": 10.71,
+        "max_ms": 51.1
       },
       {
         "op": "list_owner",
         "count": 2000,
         "errors": 0,
         "rps": 100,
-        "p50_ms": 2.24,
-        "p95_ms": 4.68,
-        "p99_ms": 8.09,
-        "max_ms": 71,
-        "error_sample": "timeout: context already done: context deadline exceeded"
+        "p50_ms": 2.27,
+        "p95_ms": 6.06,
+        "p99_ms": 11.27,
+        "max_ms": 61.56
       },
       {
         "op": "list_tag",
         "count": 1000,
         "errors": 0,
         "rps": 50,
-        "p50_ms": 2.8,
-        "p95_ms": 5.28,
-        "p99_ms": 9.06,
-        "max_ms": 48.5
+        "p50_ms": 1.95,
+        "p95_ms": 3.92,
+        "p99_ms": 8.64,
+        "max_ms": 23.15
       },
       {
         "op": "create",
         "count": 1000,
         "errors": 0,
         "rps": 50,
-        "p50_ms": 4.43,
-        "p95_ms": 8.55,
-        "p99_ms": 27.72,
-        "max_ms": 121.09,
-        "error_sample": "timeout: context already done: context deadline exceeded"
+        "p50_ms": 2.98,
+        "p95_ms": 8.54,
+        "p99_ms": 34.29,
+        "max_ms": 66.89
       },
       {
         "op": "complete",
         "count": 1000,
         "errors": 0,
         "rps": 50,
-        "p50_ms": 3.53,
-        "p95_ms": 7.92,
-        "p99_ms": 16.18,
-        "max_ms": 31.64
+        "p50_ms": 1.84,
+        "p95_ms": 5.36,
+        "p99_ms": 12.9,
+        "max_ms": 79.22
       },
       {
         "op": "flush",
         "count": 4,
         "errors": 0,
         "rps": 0.2,
-        "p50_ms": 92.71,
-        "p95_ms": 153.89,
-        "p99_ms": 153.89,
-        "max_ms": 153.89,
-        "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        "p50_ms": 131.49,
+        "p95_ms": 794.49,
+        "p99_ms": 794.49,
+        "max_ms": 794.49
       }
     ],
     "reps": [
@@ -1789,60 +1830,60 @@
           "count": 4000,
           "errors": 0,
           "rps": 200,
-          "p50_ms": 1.34,
-          "p95_ms": 2.99,
-          "p99_ms": 5.93,
-          "max_ms": 35.42
+          "p50_ms": 1.44,
+          "p95_ms": 4.49,
+          "p99_ms": 40.89,
+          "max_ms": 95.28
         },
         {
           "op": "list_owner",
           "count": 2000,
           "errors": 0,
           "rps": 100,
-          "p50_ms": 2.24,
-          "p95_ms": 4.68,
-          "p99_ms": 8.09,
-          "max_ms": 71
+          "p50_ms": 2.25,
+          "p95_ms": 6.99,
+          "p99_ms": 16.18,
+          "max_ms": 175.38
         },
         {
           "op": "list_tag",
           "count": 1000,
           "errors": 0,
           "rps": 50,
-          "p50_ms": 2.8,
-          "p95_ms": 5.24,
-          "p99_ms": 7.19,
-          "max_ms": 48.5
+          "p50_ms": 1.87,
+          "p95_ms": 4.57,
+          "p99_ms": 9.8,
+          "max_ms": 40.12
         },
         {
           "op": "create",
           "count": 1000,
           "errors": 0,
           "rps": 50,
-          "p50_ms": 4.43,
-          "p95_ms": 8.55,
-          "p99_ms": 27.72,
-          "max_ms": 121.09
+          "p50_ms": 2.78,
+          "p95_ms": 12.29,
+          "p99_ms": 80.11,
+          "max_ms": 172.49
         },
         {
           "op": "complete",
           "count": 1000,
           "errors": 0,
           "rps": 50,
-          "p50_ms": 3.53,
-          "p95_ms": 7.92,
-          "p99_ms": 16.18,
-          "max_ms": 31.64
+          "p50_ms": 1.84,
+          "p95_ms": 10.83,
+          "p99_ms": 95.34,
+          "max_ms": 181.43
         },
         {
           "op": "flush",
           "count": 4,
           "errors": 0,
           "rps": 0.2,
-          "p50_ms": 92.71,
-          "p95_ms": 153.89,
-          "p99_ms": 153.89,
-          "max_ms": 153.89
+          "p50_ms": 158.38,
+          "p95_ms": 822.9,
+          "p99_ms": 822.9,
+          "max_ms": 822.9
         }
       ],
       [
@@ -1851,133 +1892,127 @@
           "count": 4000,
           "errors": 0,
           "rps": 200,
-          "p50_ms": 1.34,
-          "p95_ms": 2.93,
-          "p99_ms": 5.87,
-          "max_ms": 24.85
+          "p50_ms": 1.49,
+          "p95_ms": 2.73,
+          "p99_ms": 10.71,
+          "max_ms": 51.1
         },
         {
           "op": "list_owner",
           "count": 2000,
           "errors": 0,
           "rps": 100,
-          "p50_ms": 2.11,
-          "p95_ms": 4.39,
-          "p99_ms": 7.82,
-          "max_ms": 19.83
+          "p50_ms": 2.27,
+          "p95_ms": 6.06,
+          "p99_ms": 11.27,
+          "max_ms": 61.56
         },
         {
           "op": "list_tag",
           "count": 1000,
           "errors": 0,
           "rps": 50,
-          "p50_ms": 2.58,
-          "p95_ms": 5.28,
-          "p99_ms": 9.06,
-          "max_ms": 20.52
+          "p50_ms": 1.95,
+          "p95_ms": 3.52,
+          "p99_ms": 6.69,
+          "max_ms": 16.8
         },
         {
           "op": "create",
           "count": 1000,
           "errors": 0,
           "rps": 50,
-          "p50_ms": 4.07,
-          "p95_ms": 7.89,
-          "p99_ms": 13.17,
-          "max_ms": 29.84
+          "p50_ms": 2.98,
+          "p95_ms": 8.54,
+          "p99_ms": 34.29,
+          "max_ms": 66.89
         },
         {
           "op": "complete",
           "count": 1000,
           "errors": 0,
           "rps": 50,
-          "p50_ms": 3.25,
-          "p95_ms": 6.81,
-          "p99_ms": 10.44,
-          "max_ms": 23.45
+          "p50_ms": 1.84,
+          "p95_ms": 5.36,
+          "p99_ms": 12.9,
+          "max_ms": 79.22
         },
         {
           "op": "flush",
           "count": 4,
           "errors": 0,
           "rps": 0.2,
-          "p50_ms": 81.94,
-          "p95_ms": 107.81,
-          "p99_ms": 107.81,
-          "max_ms": 107.81
+          "p50_ms": 131.49,
+          "p95_ms": 794.49,
+          "p99_ms": 794.49,
+          "max_ms": 794.49
         }
       ],
       [
         {
           "op": "get",
-          "count": 3965,
-          "errors": 35,
-          "rps": 198.3,
-          "p50_ms": 1.47,
-          "p95_ms": 6.71,
-          "p99_ms": 204.46,
-          "max_ms": 491.59,
-          "error_sample": "timeout: context already done: context deadline exceeded"
+          "count": 4000,
+          "errors": 0,
+          "rps": 200,
+          "p50_ms": 1.56,
+          "p95_ms": 2.86,
+          "p99_ms": 4.63,
+          "max_ms": 26.76
         },
         {
           "op": "list_owner",
-          "count": 1995,
-          "errors": 5,
-          "rps": 99.8,
-          "p50_ms": 2.37,
-          "p95_ms": 7.73,
-          "p99_ms": 28.09,
-          "max_ms": 453.86,
-          "error_sample": "timeout: context already done: context deadline exceeded"
+          "count": 2000,
+          "errors": 0,
+          "rps": 100,
+          "p50_ms": 2.41,
+          "p95_ms": 5.96,
+          "p99_ms": 11,
+          "max_ms": 42.65
         },
         {
           "op": "list_tag",
           "count": 1000,
           "errors": 0,
           "rps": 50,
-          "p50_ms": 2.8,
-          "p95_ms": 6.53,
-          "p99_ms": 13.97,
-          "max_ms": 72.66
+          "p50_ms": 2.09,
+          "p95_ms": 3.92,
+          "p99_ms": 8.64,
+          "max_ms": 23.15
         },
         {
           "op": "create",
-          "count": 990,
-          "errors": 10,
-          "rps": 49.5,
-          "p50_ms": 4.96,
-          "p95_ms": 44.96,
-          "p99_ms": 304.54,
-          "max_ms": 624.36,
-          "error_sample": "timeout: context already done: context deadline exceeded"
+          "count": 1000,
+          "errors": 0,
+          "rps": 50,
+          "p50_ms": 3.12,
+          "p95_ms": 7.14,
+          "p99_ms": 14.76,
+          "max_ms": 62.5
         },
         {
           "op": "complete",
-          "count": 990,
+          "count": 1000,
           "errors": 0,
-          "rps": 49.5,
-          "p50_ms": 3.7,
-          "p95_ms": 35.63,
-          "p99_ms": 203.28,
-          "max_ms": 790.93
+          "rps": 50,
+          "p50_ms": 1.77,
+          "p95_ms": 4.46,
+          "p99_ms": 9.94,
+          "max_ms": 36.96
         },
         {
           "op": "flush",
-          "count": 3,
-          "errors": 1,
+          "count": 4,
+          "errors": 0,
           "rps": 0.2,
-          "p50_ms": 444.35,
-          "p95_ms": 1103.13,
-          "p99_ms": 1103.13,
-          "max_ms": 1103.13,
-          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+          "p50_ms": 108.9,
+          "p95_ms": 234.11,
+          "p99_ms": 234.11,
+          "max_ms": 234.11
         }
       ]
     ],
-    "error_kinds_total": {
-      "timeout": 51
-    },
-    "replica_lag_max_ms": 13.246,
+    "error_kinds_total": {},
+    "replica_lag_max_ms": 150.375,
     "primary_backends_max": 16
   },
   {
@@ -1999,57 +2034,57 @@
     "median": [
       {
         "op": "get",
-        "count": 8000,
-        "errors": 0,
-        "rps": 400,
-        "p50_ms": 1.32,
-        "p95_ms": 6.18,
-        "p99_ms": 16.99,
-        "max_ms": 80.87,
-        "error_sample": "context deadline exceeded"
+        "count": 7975,
+        "errors": 25,
+        "rps": 398.8,
+        "p50_ms": 1.19,
+        "p95_ms": 240.49,
+        "p99_ms": 453.43,
+        "max_ms": 491.11,
+        "error_sample": "timeout: context already done: context deadline exceeded"
       },
       {
         "op": "list_owner",
-        "count": 4000,
-        "errors": 0,
-        "rps": 200,
-        "p50_ms": 2.36,
-        "p95_ms": 8.76,
-        "p99_ms": 25.32,
-        "max_ms": 127.58,
-        "error_sample": "context deadline exceeded"
+        "count": 3990,
+        "errors": 10,
+        "rps": 199.5,
+        "p50_ms": 2.16,
+        "p95_ms": 41.04,
+        "p99_ms": 294.55,
+        "max_ms": 515.64,
+        "error_sample": "ERROR: canceling statement due to user request (SQLSTATE 57014)"
       },
       {
         "op": "list_tag",
         "count": 2000,
         "errors": 0,
         "rps": 100,
-        "p50_ms": 2.83,
-        "p95_ms": 9.75,
-        "p99_ms": 30.8,
-        "max_ms": 111.39,
-        "error_sample": "timeout: context already done: context deadline exceeded"
+        "p50_ms": 1.94,
+        "p95_ms": 14.74,
+        "p99_ms": 109.16,
+        "max_ms": 235.02,
+        "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
       },
       {
         "op": "create",
-        "count": 2000,
-        "errors": 0,
-        "rps": 100,
-        "p50_ms": 4.68,
-        "p95_ms": 20.78,
-        "p99_ms": 47.58,
-        "max_ms": 89.36,
-        "error_sample": "context deadline exceeded"
+        "count": 1961,
+        "errors": 39,
+        "rps": 98.1,
+        "p50_ms": 2.6,
+        "p95_ms": 150.8,
+        "p99_ms": 455.74,
+        "max_ms": 522.36,
+        "error_sample": "timeout: context already done: context deadline exceeded"
       },
       {
         "op": "complete",
-        "count": 2000,
-        "errors": 0,
-        "rps": 100,
-        "p50_ms": 4.37,
-        "p95_ms": 19.75,
-        "p99_ms": 46.52,
-        "max_ms": 109,
+        "count": 1936,
+        "errors": 25,
+        "rps": 96.8,
+        "p50_ms": 1.58,
+        "p95_ms": 78.6,
+        "p99_ms": 370.55,
+        "max_ms": 952.38,
         "error_sample": "timeout: context already done: context deadline exceeded"
       },
       {
@@ -2057,10 +2092,10 @@
         "count": 4,
         "errors": 0,
         "rps": 0.2,
-        "p50_ms": 129.3,
-        "p95_ms": 214.7,
-        "p99_ms": 214.7,
-        "max_ms": 214.7
+        "p50_ms": 88.47,
+        "p95_ms": 335.47,
+        "p99_ms": 335.47,
+        "max_ms": 335.47
       }
     ],
     "reps": [
@@ -2070,178 +2105,117 @@
           "count": 8000,
           "errors": 0,
           "rps": 400,
-          "p50_ms": 1.31,
-          "p95_ms": 4.91,
-          "p99_ms": 13.8,
-          "max_ms": 51.04
+          "p50_ms": 1.19,
+          "p95_ms": 3.28,
+          "p99_ms": 78.31,
+          "max_ms": 197.92
         },
         {
           "op": "list_owner",
-          "count": 4000,
-          "errors": 0,
+          "count": 3999,
+          "errors": 1,
           "rps": 200,
-          "p50_ms": 2.38,
-          "p95_ms": 7.86,
-          "p99_ms": 19.84,
-          "max_ms": 69.76
+          "p50_ms": 2.29,
+          "p95_ms": 6.54,
+          "p99_ms": 95.7,
+          "max_ms": 336.7,
+          "error_sample": "ERROR: canceling statement due to user request (SQLSTATE 57014)"
         },
         {
           "op": "list_tag",
           "count": 2000,
           "errors": 0,
           "rps": 100,
-          "p50_ms": 2.83,
-          "p95_ms": 8.67,
-          "p99_ms": 24.09,
-          "max_ms": 68.25
+          "p50_ms": 2.05,
+          "p95_ms": 4.75,
+          "p99_ms": 92.46,
+          "max_ms": 235.02
         },
         {
           "op": "create",
           "count": 2000,
           "errors": 0,
           "rps": 100,
-          "p50_ms": 4.68,
-          "p95_ms": 16.79,
-          "p99_ms": 38.03,
-          "max_ms": 89.36
+          "p50_ms": 2.82,
+          "p95_ms": 8.82,
+          "p99_ms": 159.33,
+          "max_ms": 253.69
         },
         {
           "op": "complete",
           "count": 2000,
           "errors": 0,
           "rps": 100,
-          "p50_ms": 4.37,
-          "p95_ms": 17.84,
-          "p99_ms": 36.53,
-          "max_ms": 109
+          "p50_ms": 1.51,
+          "p95_ms": 6.36,
+          "p99_ms": 76.45,
+          "max_ms": 247.46
         },
         {
           "op": "flush",
           "count": 4,
           "errors": 0,
           "rps": 0.2,
-          "p50_ms": 223.39,
-          "p95_ms": 337.44,
-          "p99_ms": 337.44,
-          "max_ms": 337.44
+          "p50_ms": 92.29,
+          "p95_ms": 426.17,
+          "p99_ms": 426.17,
+          "max_ms": 426.17
         }
       ],
       [
         {
           "op": "get",
-          "count": 8000,
-          "errors": 0,
-          "rps": 400,
-          "p50_ms": 1.32,
-          "p95_ms": 6.18,
-          "p99_ms": 16.99,
-          "max_ms": 80.87
-        },
-        {
-          "op": "list_owner",
-          "count": 4000,
-          "errors": 0,
-          "rps": 200,
-          "p50_ms": 2.34,
-          "p95_ms": 8.76,
-          "p99_ms": 25.32,
-          "max_ms": 127.58
-        },
-        {
-          "op": "list_tag",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 2.87,
-          "p95_ms": 9.75,
-          "p99_ms": 30.8,
-          "max_ms": 111.39
-        },
-        {
-          "op": "create",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 4.73,
-          "p95_ms": 20.78,
-          "p99_ms": 47.58,
-          "max_ms": 86.45
-        },
-        {
-          "op": "complete",
-          "count": 2000,
-          "errors": 0,
-          "rps": 100,
-          "p50_ms": 4.52,
-          "p95_ms": 19.75,
-          "p99_ms": 46.52,
-          "max_ms": 89.89
-        },
-        {
-          "op": "flush",
-          "count": 4,
-          "errors": 0,
-          "rps": 0.2,
-          "p50_ms": 116.5,
-          "p95_ms": 153.64,
-          "p99_ms": 153.64,
-          "max_ms": 153.64
-        }
-      ],
-      [
-        {
-          "op": "get",
-          "count": 7188,
-          "errors": 812,
-          "rps": 359.4,
-          "p50_ms": 1.39,
-          "p95_ms": 451.79,
-          "p99_ms": 511.21,
-          "max_ms": 1345.4,
-          "error_sample": "context deadline exceeded"
-        },
-        {
-          "op": "list_owner",
-          "count": 3686,
-          "errors": 314,
-          "rps": 184.3,
-          "p50_ms": 2.36,
-          "p95_ms": 108.83,
-          "p99_ms": 497.24,
-          "max_ms": 1322.34,
-          "error_sample": "context deadline exceeded"
-        },
-        {
-          "op": "list_tag",
-          "count": 1867,
-          "errors": 133,
-          "rps": 93.4,
-          "p50_ms": 2.68,
-          "p95_ms": 43.42,
-          "p99_ms": 460.14,
-          "max_ms": 1245.36,
+          "count": 7913,
+          "errors": 87,
+          "rps": 395.7,
+          "p50_ms": 1.24,
+          "p95_ms": 450.92,
+          "p99_ms": 477.36,
+          "max_ms": 603.29,
           "error_sample": "timeout: context already done: context deadline exceeded"
         },
         {
+          "op": "list_owner",
+          "count": 3802,
+          "errors": 198,
+          "rps": 190.1,
+          "p50_ms": 2.16,
+          "p95_ms": 260.74,
+          "p99_ms": 627.88,
+          "max_ms": 1316.67,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        },
+        {
+          "op": "list_tag",
+          "count": 1898,
+          "errors": 102,
+          "rps": 94.9,
+          "p50_ms": 1.94,
+          "p95_ms": 205.91,
+          "p99_ms": 521.61,
+          "max_ms": 1217.65,
+          "error_sample": "ERROR: canceling statement due to statement timeout (SQLSTATE 57014)"
+        },
+        {
           "op": "create",
-          "count": 1670,
-          "errors": 330,
-          "rps": 83.5,
-          "p50_ms": 4.4,
-          "p95_ms": 204.45,
-          "p99_ms": 456.2,
-          "max_ms": 1335.87,
-          "error_sample": "context deadline exceeded"
+          "count": 1879,
+          "errors": 121,
+          "rps": 94,
+          "p50_ms": 2.6,
+          "p95_ms": 150.8,
+          "p99_ms": 456.5,
+          "max_ms": 537.59,
+          "error_sample": "timeout: context already done: context deadline exceeded"
         },
         {
           "op": "complete",
-          "count": 1638,
-          "errors": 32,
-          "rps": 81.9,
-          "p50_ms": 4.17,
-          "p95_ms": 114.06,
-          "p99_ms": 489.71,
-          "max_ms": 807.32,
+          "count": 1846,
+          "errors": 33,
+          "rps": 92.3,
+          "p50_ms": 1.58,
+          "p95_ms": 78.6,
+          "p99_ms": 370.55,
+          "max_ms": 1011.61,
           "error_sample": "timeout: context already done: context deadline exceeded"
         },
         {
@@ -2249,17 +2223,83 @@
           "count": 4,
           "errors": 0,
           "rps": 0.2,
-          "p50_ms": 129.3,
-          "p95_ms": 214.7,
-          "p99_ms": 214.7,
-          "max_ms": 214.7
+          "p50_ms": 82.65,
+          "p95_ms": 335.47,
+          "p99_ms": 335.47,
+          "max_ms": 335.47
+        }
+      ],
+      [
+        {
+          "op": "get",
+          "count": 7975,
+          "errors": 25,
+          "rps": 398.8,
+          "p50_ms": 1.17,
+          "p95_ms": 240.49,
+          "p99_ms": 453.43,
+          "max_ms": 491.11,
+          "error_sample": "ERROR: canceling statement due to user request (SQLSTATE 57014)"
+        },
+        {
+          "op": "list_owner",
+          "count": 3990,
+          "errors": 10,
+          "rps": 199.5,
+          "p50_ms": 2.13,
+          "p95_ms": 41.04,
+          "p99_ms": 294.55,
+          "max_ms": 515.64,
+          "error_sample": "ERROR: canceling statement due to user request (SQLSTATE 57014)"
+        },
+        {
+          "op": "list_tag",
+          "count": 2000,
+          "errors": 0,
+          "rps": 100,
+          "p50_ms": 1.76,
+          "p95_ms": 14.74,
+          "p99_ms": 109.16,
+          "max_ms": 219.04
+        },
+        {
+          "op": "create",
+          "count": 1961,
+          "errors": 39,
+          "rps": 98.1,
+          "p50_ms": 2.55,
+          "p95_ms": 242.43,
+          "p99_ms": 455.74,
+          "max_ms": 522.36,
+          "error_sample": "timeout: context already done: context deadline exceeded"
+        },
+        {
+          "op": "complete",
+          "count": 1936,
+          "errors": 25,
+          "rps": 96.8,
+          "p50_ms": 1.64,
+          "p95_ms": 117.35,
+          "p99_ms": 649.75,
+          "max_ms": 952.38,
+          "error_sample": "timeout: context already done: context deadline exceeded"
+        },
+        {
+          "op": "flush",
+          "count": 4,
+          "errors": 0,
+          "rps": 0.2,
+          "p50_ms": 88.47,
+          "p95_ms": 123.33,
+          "p99_ms": 123.33,
+          "max_ms": 123.33
         }
       ]
     ],
     "error_kinds_total": {
-      "timeout": 1621
+      "timeout": 641
     },
-    "replica_lag_max_ms": 231.456,
-    "primary_backends_max": 40
+    "replica_lag_max_ms": 683.934,
+    "primary_backends_max": 16
   }
 ]

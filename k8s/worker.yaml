@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: worker
+spec:
+  selector: {app: worker}
+  ports:
+    - name: http
+      port: 8081
+      targetPort: 8081
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: worker}
+  template:
+    metadata:
+      labels: {app: worker}
+    spec:
+      terminationGracePeriodSeconds: 45
+      containers:
+        - name: worker
+          image: imagehost/server:sis4
+          imagePullPolicy: IfNotPresent
+          command: ["/worker"]
+          args: ["-concurrency", "4", "-work", "20ms", "-partitions", "12"]
+          env:
+            - name: DATABASE_URL
+              valueFrom: {secretKeyRef: {name: db, key: DATABASE_URL}}
+            - {name: REDIS_ADDR, value: "redis:6379"}
+            - {name: KAFKA_BROKERS, value: "kafka:9092"}
+            - name: GOMAXPROCS
+              valueFrom: {resourceFieldRef: {resource: limits.cpu, divisor: "1"}}
+          ports:
+            - {name: http, containerPort: 8081}
+          readinessProbe:
+            httpGet: {path: /readyz, port: 8081}
+            periodSeconds: 3
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8081}
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests: {cpu: 250m, memory: 64Mi}
+            limits: {cpu: "1", memory: 256Mi}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: worker
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: worker}
+  minReplicas: 1
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 60}
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - {type: Pods, value: 2, periodSeconds: 15}
+    scaleDown:
+      stabilizationWindowSeconds: 120
+      policies:
+        - {type: Pods, value: 1, periodSeconds: 30}

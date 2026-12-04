@@ -1,0 +1,1 @@
+{"outbox_backlog":0,"stats":{"processed":3694,"retried":0,"dead_lettered":0,"relay_published":3822,"relay_errors":0,"e2e_lag_p50_ms":44.246,"e2e_lag_p95_ms":135.896,"e2e_lag_p99_ms":254.718,"lag_samples":3694}}

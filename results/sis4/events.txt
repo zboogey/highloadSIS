@@ -1,0 +1,164 @@
+LAST SEEN   TYPE      REASON                         OBJECT                                          MESSAGE
+13m         Normal    ScalingReplicaSet              deployment/pgbouncer                            Scaled up replica set pgbouncer-59cfd869 from 0 to 1
+13m         Normal    SuccessfulCreate               replicaset/api-746f4d46cf                       Created pod: api-746f4d46cf-4dkv8
+13m         Normal    ScalingReplicaSet              deployment/redis                                Scaled up replica set redis-dd65fdf88 from 0 to 1
+13m         Normal    SuccessfulCreate               replicaset/redis-dd65fdf88                      Created pod: redis-dd65fdf88-cqfbs
+13m         Normal    Provisioning                   persistentvolumeclaim/data-postgres-replica-0   External provisioner is provisioning volume for claim "imagehost/data-postgres-replica-0"
+13m         Normal    SuccessfulCreate               statefulset/kafka                               Create Claim data-kafka-0 Pod kafka-0 in StatefulSet kafka success
+13m         Normal    SuccessfulCreate               statefulset/postgres                            Create Pod postgres-0 in StatefulSet postgres successful
+13m         Normal    SuccessfulCreate               statefulset/kafka                               Create Pod kafka-0 in StatefulSet kafka successful
+13m         Normal    Provisioning                   persistentvolumeclaim/data-postgres-0           External provisioner is provisioning volume for claim "imagehost/data-postgres-0"
+13m         Normal    Pulling                        pod/redis-dd65fdf88-cqfbs                       Pulling image "redis:7"
+13m         Normal    Scheduled                      pod/redis-dd65fdf88-cqfbs                       Successfully assigned imagehost/redis-dd65fdf88-cqfbs to imagehost-control-plane
+13m         Normal    ExternalProvisioning           persistentvolumeclaim/data-postgres-0           Waiting for a volume to be created either by the external provisioner 'rancher.io/local-path' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.
+13m         Normal    WaitForFirstConsumer           persistentvolumeclaim/data-postgres-0           waiting for first consumer to be created before binding
+13m         Normal    ScalingReplicaSet              deployment/worker                               Scaled up replica set worker-5997dd76f6 from 0 to 1
+13m         Normal    WaitForFirstConsumer           persistentvolumeclaim/data-postgres-replica-0   waiting for first consumer to be created before binding
+13m         Normal    SuccessfulCreate               replicaset/worker-5997dd76f6                    Created pod: worker-5997dd76f6-5q9s8
+13m         Normal    SuccessfulCreate               statefulset/postgres                            Create Claim data-postgres-0 Pod postgres-0 in StatefulSet postgres success
+13m         Normal    SuccessfulCreate               statefulset/postgres-replica                    Create Pod postgres-replica-0 in StatefulSet postgres-replica successful
+13m         Normal    SuccessfulCreate               statefulset/postgres-replica                    Create Claim data-postgres-replica-0 Pod postgres-replica-0 in StatefulSet postgres-replica success
+13m         Normal    Provisioning                   persistentvolumeclaim/data-kafka-0              External provisioner is provisioning volume for claim "imagehost/data-kafka-0"
+13m         Normal    ExternalProvisioning           persistentvolumeclaim/data-kafka-0              Waiting for a volume to be created either by the external provisioner 'rancher.io/local-path' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.
+13m         Normal    Scheduled                      pod/api-746f4d46cf-4dkv8                        Successfully assigned imagehost/api-746f4d46cf-4dkv8 to imagehost-control-plane
+13m         Normal    Scheduled                      pod/api-746f4d46cf-z564g                        Successfully assigned imagehost/api-746f4d46cf-z564g to imagehost-control-plane
+13m         Normal    WaitForFirstConsumer           persistentvolumeclaim/data-kafka-0              waiting for first consumer to be created before binding
+13m         Normal    Scheduled                      pod/pgbouncer-59cfd869-htr96                    Successfully assigned imagehost/pgbouncer-59cfd869-htr96 to imagehost-control-plane
+13m         Normal    Scheduled                      pod/worker-5997dd76f6-5q9s8                     Successfully assigned imagehost/worker-5997dd76f6-5q9s8 to imagehost-control-plane
+13m         Normal    Pulling                        pod/pgbouncer-59cfd869-htr96                    Pulling image "edoburu/pgbouncer:latest"
+13m         Normal    SuccessfulCreate               replicaset/pgbouncer-59cfd869                   Created pod: pgbouncer-59cfd869-htr96
+13m         Normal    ScalingReplicaSet              deployment/api                                  Scaled up replica set api-746f4d46cf from 0 to 2
+13m         Normal    SuccessfulCreate               replicaset/api-746f4d46cf                       Created pod: api-746f4d46cf-z564g
+13m         Normal    ExternalProvisioning           persistentvolumeclaim/data-postgres-replica-0   Waiting for a volume to be created either by the external provisioner 'rancher.io/local-path' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.
+13m         Normal    ProvisioningSucceeded          persistentvolumeclaim/data-postgres-0           Successfully provisioned volume pvc-7aea519e-3f64-4377-a522-c390e17e8968
+13m         Normal    ProvisioningSucceeded          persistentvolumeclaim/data-kafka-0              Successfully provisioned volume pvc-3874506e-c23f-43cf-a90c-8e27fde653ee
+13m         Normal    ProvisioningSucceeded          persistentvolumeclaim/data-postgres-replica-0   Successfully provisioned volume pvc-075d04c0-5365-4a3d-b6ac-111524877d16
+13m         Normal    Scheduled                      pod/postgres-0                                  Successfully assigned imagehost/postgres-0 to imagehost-control-plane
+13m         Normal    Scheduled                      pod/kafka-0                                     Successfully assigned imagehost/kafka-0 to imagehost-control-plane
+13m         Normal    Pulling                        pod/kafka-0                                     Pulling image "apache/kafka:3.9.0"
+13m         Normal    Pulling                        pod/postgres-0                                  Pulling image "postgres:16"
+13m         Normal    Pulling                        pod/postgres-replica-0                          Pulling image "postgres:16"
+13m         Normal    Scheduled                      pod/postgres-replica-0                          Successfully assigned imagehost/postgres-replica-0 to imagehost-control-plane
+12m         Normal    Started                        pod/pgbouncer-59cfd869-htr96                    Container started
+12m         Normal    Pulled                         pod/pgbouncer-59cfd869-htr96                    Successfully pulled image "edoburu/pgbouncer:latest" in 7.14s (25.083s including waiting). Image size: 10180024 bytes.
+12m         Normal    Created                        pod/pgbouncer-59cfd869-htr96                    Container created
+12m         Warning   Unhealthy                      pod/pgbouncer-59cfd869-htr96                    Readiness probe failed: dial tcp 10.244.0.9:6432: connect: connection refused
+12m         Warning   FailedComputeMetricsReplicas   horizontalpodautoscaler/worker                  invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: unable to get metrics for resource cpu: unable to fetch metrics from resource metrics API: the server is currently unable to handle the request (get pods.metrics.k8s.io)
+12m         Warning   FailedGetResourceMetric        horizontalpodautoscaler/worker                  failed to get cpu utilization: unable to get metrics for resource cpu: unable to fetch metrics from resource metrics API: the server is currently unable to handle the request (get pods.metrics.k8s.io)
+12m         Warning   FailedComputeMetricsReplicas   horizontalpodautoscaler/api                     invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: unable to get metrics for resource cpu: unable to fetch metrics from resource metrics API: the server is currently unable to handle the request (get pods.metrics.k8s.io)
+12m         Warning   FailedGetResourceMetric        horizontalpodautoscaler/api                     failed to get cpu utilization: unable to get metrics for resource cpu: unable to fetch metrics from resource metrics API: the server is currently unable to handle the request (get pods.metrics.k8s.io)
+12m         Normal    Created                        pod/redis-dd65fdf88-cqfbs                       Container created
+12m         Normal    Pulled                         pod/redis-dd65fdf88-cqfbs                       Successfully pulled image "redis:7" in 12.291s (37.372s including waiting). Image size: 43521087 bytes.
+12m         Normal    Started                        pod/redis-dd65fdf88-cqfbs                       Container started
+12m         Warning   Unhealthy                      pod/redis-dd65fdf88-cqfbs                       Readiness probe failed: Could not connect to Redis at 127.0.0.1:6379: Connection refused
+12m         Warning   Unhealthy                      pod/api-746f4d46cf-4dkv8                        Liveness probe failed: Get "http://10.244.0.8:8080/healthz": dial tcp 10.244.0.8:8080: connect: connection refused
+12m         Warning   BackOff                        pod/worker-5997dd76f6-5q9s8                     Back-off restarting failed container worker in pod worker-5997dd76f6-5q9s8_imagehost(23df141c-95a3-465e-aee5-139c97ea8c77)
+12m         Normal    Started                        pod/postgres-0                                  Container started
+12m         Normal    Created                        pod/postgres-0                                  Container created
+12m         Normal    Pulled                         pod/postgres-0                                  Successfully pulled image "postgres:16" in 35.579s (1m8.901s including waiting). Image size: 164737283 bytes.
+12m         Warning   Unhealthy                      pod/postgres-0                                  Readiness probe failed: /var/run/postgresql:5432 - no response
+11m         Warning   Unhealthy                      pod/api-746f4d46cf-z564g                        Liveness probe failed: Get "http://10.244.0.7:8080/healthz": dial tcp 10.244.0.7:8080: connect: connection refused
+11m         Warning   BackOff                        pod/api-746f4d46cf-z564g                        Back-off restarting failed container api in pod api-746f4d46cf-z564g_imagehost(3c4de4cd-35c4-46f5-9223-8e6e6695922f)
+11m         Warning   BackOff                        pod/api-746f4d46cf-4dkv8                        Back-off restarting failed container api in pod api-746f4d46cf-4dkv8_imagehost(b02055dd-6ee6-4480-b52b-7d36e0745548)
+11m         Normal    Killing                        pod/worker-5997dd76f6-5q9s8                     Container worker failed liveness probe, will be restarted
+11m         Warning   Unhealthy                      pod/worker-5997dd76f6-5q9s8                     Readiness probe failed: Get "http://10.244.0.11:8081/readyz": dial tcp 10.244.0.11:8081: connect: connection refused
+11m         Warning   Unhealthy                      pod/worker-5997dd76f6-5q9s8                     Liveness probe failed: Get "http://10.244.0.11:8081/healthz": dial tcp 10.244.0.11:8081: connect: connection refused
+11m         Normal    Created                        pod/kafka-0                                     Container created
+11m         Normal    Pulled                         pod/kafka-0                                     Successfully pulled image "apache/kafka:3.9.0" in 28.202s (1m37.102s including waiting). Image size: 217897649 bytes.
+11m         Normal    Started                        pod/kafka-0                                     Container started
+11m         Normal    Created                        pod/postgres-replica-0                          Container created
+11m         Normal    Started                        pod/postgres-replica-0                          Container started
+11m         Normal    Pulled                         pod/postgres-replica-0                          Successfully pulled image "postgres:16" in 1.924s (1m38.018s including waiting). Image size: 164737283 bytes.
+11m         Warning   Unhealthy                      pod/postgres-replica-0                          Readiness probe failed: /var/run/postgresql:5432 - no response
+11m         Warning   Unhealthy                      pod/kafka-0                                     Readiness probe failed: dial tcp 10.244.0.16:9092: connect: connection refused
+10m         Warning   FailedComputeMetricsReplicas   horizontalpodautoscaler/api                     invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: unable to get metrics for resource cpu: no metrics returned from resource metrics API
+10m         Warning   FailedComputeMetricsReplicas   horizontalpodautoscaler/worker                  invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: unable to get metrics for resource cpu: no metrics returned from resource metrics API
+10m         Normal    Pulled                         pod/api-746f4d46cf-z564g                        Container image "imagehost/server:sis4" already present on machine and can be accessed by the pod
+10m         Normal    Created                        pod/api-746f4d46cf-z564g                        Container created
+10m         Normal    Started                        pod/api-746f4d46cf-z564g                        Container started
+10m         Warning   Unhealthy                      pod/api-746f4d46cf-z564g                        Readiness probe failed: Get "http://10.244.0.7:8080/readyz": dial tcp 10.244.0.7:8080: connect: connection refused
+10m         Warning   FailedGetResourceMetric        horizontalpodautoscaler/worker                  failed to get cpu utilization: unable to get metrics for resource cpu: no metrics returned from resource metrics API
+10m         Warning   FailedGetResourceMetric        horizontalpodautoscaler/api                     failed to get cpu utilization: unable to get metrics for resource cpu: no metrics returned from resource metrics API
+10m         Normal    Pulled                         pod/api-746f4d46cf-4dkv8                        Container image "imagehost/server:sis4" already present on machine and can be accessed by the pod
+10m         Warning   Unhealthy                      pod/api-746f4d46cf-4dkv8                        Readiness probe failed: Get "http://10.244.0.8:8080/readyz": dial tcp 10.244.0.8:8080: connect: connection refused
+10m         Normal    Started                        pod/api-746f4d46cf-4dkv8                        Container started
+10m         Normal    Created                        pod/api-746f4d46cf-4dkv8                        Container created
+10m         Normal    Started                        pod/worker-5997dd76f6-5q9s8                     Container started
+10m         Normal    Created                        pod/worker-5997dd76f6-5q9s8                     Container created
+10m         Normal    Pulled                         pod/worker-5997dd76f6-5q9s8                     Container image "imagehost/server:sis4" already present on machine and can be accessed by the pod
+10m         Normal    SuccessfulCreate               job/seed                                        Created pod: seed-sfsdj
+10m         Normal    Scheduled                      pod/seed-sfsdj                                  Successfully assigned imagehost/seed-sfsdj to imagehost-control-plane
+10m         Normal    Started                        pod/seed-sfsdj                                  Container started
+10m         Normal    Pulled                         pod/seed-sfsdj                                  Container image "imagehost/tools:sis4" already present on machine and can be accessed by the pod
+10m         Normal    Created                        pod/seed-sfsdj                                  Container created
+9m51s       Normal    Completed                      job/seed                                        Job completed
+8m20s       Normal    Pulling                        pod/k6-kprf2                                    Pulling image "grafana/k6:0.57.0"
+8m20s       Normal    Scheduled                      pod/k6-kprf2                                    Successfully assigned imagehost/k6-kprf2 to imagehost-control-plane
+8m20s       Normal    SuccessfulCreate               job/k6                                          Created pod: k6-kprf2
+8m5s        Normal    Pulled                         pod/k6-kprf2                                    Successfully pulled image "grafana/k6:0.57.0" in 14.307s (14.307s including waiting). Image size: 33304308 bytes.
+8m5s        Normal    Created                        pod/k6-kprf2                                    Container created
+8m5s        Normal    Started                        pod/k6-kprf2                                    Container started
+7m34s       Normal    Created                        pod/worker-5997dd76f6-dgw49                     Container created
+7m34s       Normal    ScalingReplicaSet              deployment/worker                               Scaled up replica set worker-5997dd76f6 from 1 to 2
+7m34s       Normal    SuccessfulRescale              horizontalpodautoscaler/worker                  New size: 2; reason: cpu resource utilization (percentage of request) above target
+7m34s       Normal    SuccessfulCreate               replicaset/worker-5997dd76f6                    Created pod: worker-5997dd76f6-dgw49
+7m34s       Warning   Unhealthy                      pod/worker-5997dd76f6-dgw49                     Readiness probe failed: Get "http://10.244.0.20:8081/readyz": dial tcp 10.244.0.20:8081: connect: connection refused
+7m34s       Normal    Started                        pod/worker-5997dd76f6-dgw49                     Container started
+7m34s       Normal    Pulled                         pod/worker-5997dd76f6-dgw49                     Container image "imagehost/server:sis4" already present on machine and can be accessed by the pod
+7m34s       Normal    Scheduled                      pod/worker-5997dd76f6-dgw49                     Successfully assigned imagehost/worker-5997dd76f6-dgw49 to imagehost-control-plane
+6m34s       Normal    Pulled                         pod/worker-5997dd76f6-cvgb7                     Container image "imagehost/server:sis4" already present on machine and can be accessed by the pod
+6m34s       Normal    Scheduled                      pod/worker-5997dd76f6-cvgb7                     Successfully assigned imagehost/worker-5997dd76f6-cvgb7 to imagehost-control-plane
+6m34s       Normal    ScalingReplicaSet              deployment/worker                               Scaled up replica set worker-5997dd76f6 from 2 to 3
+6m34s       Normal    SuccessfulRescale              horizontalpodautoscaler/worker                  New size: 3; reason: cpu resource utilization (percentage of request) above target
+6m34s       Normal    SuccessfulCreate               replicaset/worker-5997dd76f6                    Created pod: worker-5997dd76f6-cvgb7
+6m34s       Normal    Created                        pod/worker-5997dd76f6-cvgb7                     Container created
+6m33s       Warning   Unhealthy                      pod/worker-5997dd76f6-cvgb7                     Readiness probe failed: Get "http://10.244.0.21:8081/readyz": dial tcp 10.244.0.21:8081: connect: connection refused
+6m33s       Normal    Started                        pod/worker-5997dd76f6-cvgb7                     Container started
+6m4s        Normal    SuccessfulCreate               replicaset/worker-5997dd76f6                    Created pod: worker-5997dd76f6-dmhpd
+6m4s        Normal    SuccessfulRescale              horizontalpodautoscaler/worker                  New size: 4; reason: cpu resource utilization (percentage of request) above target
+6m4s        Warning   Unhealthy                      pod/worker-5997dd76f6-dmhpd                     Readiness probe failed: Get "http://10.244.0.22:8081/readyz": dial tcp 10.244.0.22:8081: connect: connection refused
+6m4s        Normal    Started                        pod/worker-5997dd76f6-dmhpd                     Container started
+6m4s        Normal    Created                        pod/worker-5997dd76f6-dmhpd                     Container created
+6m4s        Normal    Pulled                         pod/worker-5997dd76f6-dmhpd                     Container image "imagehost/server:sis4" already present on machine and can be accessed by the pod
+6m4s        Normal    Scheduled                      pod/worker-5997dd76f6-dmhpd                     Successfully assigned imagehost/worker-5997dd76f6-dmhpd to imagehost-control-plane
+6m4s        Normal    ScalingReplicaSet              deployment/worker                               Scaled up replica set worker-5997dd76f6 from 3 to 4
+5m49s       Normal    ScalingReplicaSet              deployment/api                                  Scaled up replica set api-746f4d46cf from 2 to 3
+5m49s       Normal    SuccessfulRescale              horizontalpodautoscaler/worker                  New size: 6; reason: cpu resource utilization (percentage of request) above target
+5m49s       Normal    Pulled                         pod/api-746f4d46cf-jtm57                        Container image "imagehost/server:sis4" already present on machine and can be accessed by the pod
+5m49s       Normal    SuccessfulCreate               replicaset/worker-5997dd76f6                    Created pod: worker-5997dd76f6-t769p
+5m49s       Normal    SuccessfulCreate               replicaset/worker-5997dd76f6                    Created pod: worker-5997dd76f6-mcldd
+5m49s       Normal    Created                        pod/worker-5997dd76f6-t769p                     Container created
+5m49s       Normal    Scheduled                      pod/worker-5997dd76f6-t769p                     Successfully assigned imagehost/worker-5997dd76f6-t769p to imagehost-control-plane
+5m49s       Normal    Scheduled                      pod/api-746f4d46cf-jtm57                        Successfully assigned imagehost/api-746f4d46cf-jtm57 to imagehost-control-plane
+5m49s       Normal    SuccessfulRescale              horizontalpodautoscaler/api                     New size: 3; reason: cpu resource utilization (percentage of request) above target
+5m49s       Normal    SuccessfulCreate               replicaset/api-746f4d46cf                       Created pod: api-746f4d46cf-jtm57
+5m49s       Normal    ScalingReplicaSet              deployment/worker                               Scaled up replica set worker-5997dd76f6 from 4 to 6
+5m49s       Normal    Scheduled                      pod/worker-5997dd76f6-mcldd                     Successfully assigned imagehost/worker-5997dd76f6-mcldd to imagehost-control-plane
+5m49s       Normal    Pulled                         pod/worker-5997dd76f6-mcldd                     Container image "imagehost/server:sis4" already present on machine and can be accessed by the pod
+5m49s       Normal    Pulled                         pod/worker-5997dd76f6-t769p                     Container image "imagehost/server:sis4" already present on machine and can be accessed by the pod
+5m48s       Warning   Unhealthy                      pod/worker-5997dd76f6-mcldd                     Readiness probe failed: Get "http://10.244.0.24:8081/readyz": dial tcp 10.244.0.24:8081: connect: connection refused
+5m48s       Normal    Started                        pod/worker-5997dd76f6-mcldd                     Container started
+5m48s       Normal    Created                        pod/worker-5997dd76f6-mcldd                     Container created
+5m48s       Warning   Unhealthy                      pod/api-746f4d46cf-jtm57                        Readiness probe failed: Get "http://10.244.0.25:8080/readyz": dial tcp 10.244.0.25:8080: connect: connection refused
+5m48s       Normal    Started                        pod/worker-5997dd76f6-t769p                     Container started
+5m48s       Warning   Unhealthy                      pod/worker-5997dd76f6-t769p                     Readiness probe failed: Get "http://10.244.0.23:8081/readyz": dial tcp 10.244.0.23:8081: connect: connection refused
+5m48s       Normal    Started                        pod/api-746f4d46cf-jtm57                        Container started
+5m48s       Normal    Created                        pod/api-746f4d46cf-jtm57                        Container created
+4m49s       Normal    ScalingReplicaSet              deployment/api                                  Scaled up replica set api-746f4d46cf from 3 to 4
+4m49s       Normal    SuccessfulCreate               replicaset/api-746f4d46cf                       Created pod: api-746f4d46cf-n5khv
+4m49s       Normal    SuccessfulRescale              horizontalpodautoscaler/api                     New size: 4; reason: cpu resource utilization (percentage of request) above target
+4m49s       Normal    Scheduled                      pod/api-746f4d46cf-n5khv                        Successfully assigned imagehost/api-746f4d46cf-n5khv to imagehost-control-plane
+4m48s       Normal    Created                        pod/api-746f4d46cf-n5khv                        Container created
+4m48s       Normal    Pulled                         pod/api-746f4d46cf-n5khv                        Container image "imagehost/server:sis4" already present on machine and can be accessed by the pod
+4m48s       Normal    Started                        pod/api-746f4d46cf-n5khv                        Container started
+4m48s       Warning   Unhealthy                      pod/api-746f4d46cf-n5khv                        Readiness probe failed: Get "http://10.244.0.26:8080/readyz": dial tcp 10.244.0.26:8080: connect: connection refused
+2m47s       Normal    Scheduled                      pod/api-746f4d46cf-4fj9x                        Successfully assigned imagehost/api-746f4d46cf-4fj9x to imagehost-control-plane
+2m47s       Normal    SuccessfulCreate               replicaset/api-746f4d46cf                       Created pod: api-746f4d46cf-4fj9x
+2m47s       Normal    ScalingReplicaSet              deployment/api                                  Scaled up replica set api-746f4d46cf from 4 to 5
+2m47s       Normal    SuccessfulRescale              horizontalpodautoscaler/api                     New size: 5; reason: cpu resource utilization (percentage of request) above target
+2m46s       Normal    Created                        pod/api-746f4d46cf-4fj9x                        Container created
+2m46s       Normal    Pulled                         pod/api-746f4d46cf-4fj9x                        Container image "imagehost/server:sis4" already present on machine and can be accessed by the pod
+2m45s       Normal    Started                        pod/api-746f4d46cf-4fj9x                        Container started
+2m45s       Warning   Unhealthy                      pod/api-746f4d46cf-4fj9x                        Readiness probe failed: Get "http://10.244.0.27:8080/readyz": dial tcp 10.244.0.27:8080: connect: connection refused
+92s         Warning   Unhealthy                      pod/postgres-replica-0                          Readiness probe failed: command timed out: "bash -c pg_isready -U imagehost -d imagehost && psql -U imagehost -d imagehost -tAc 'select pg_is_in_recovery()' | grep -q t" timed out after 1s
+2s          Warning   BackoffLimitExceeded           job/k6                                          Job has reached the specified backoff limit

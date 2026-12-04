@@ -142,6 +142,8 @@ func HTTPStatus(err error) int {
 		return http.StatusPreconditionFailed
 	case errors.Is(err, domain.ErrBadState):
 		return http.StatusConflict
+	case errors.Is(err, domain.ErrOverloaded):
+		return http.StatusTooManyRequests
 	case errors.Is(err, context.DeadlineExceeded):
 		return http.StatusGatewayTimeout
 	}
@@ -149,7 +151,11 @@ func HTTPStatus(err error) int {
 }
 
 func writeErr(w http.ResponseWriter, err error) {
-	writeJSON(w, HTTPStatus(err), map[string]string{"error": err.Error()})
+	code := HTTPStatus(err)
+	if code == http.StatusTooManyRequests || code == http.StatusServiceUnavailable {
+		w.Header().Set("Retry-After", "1")
+	}
+	writeJSON(w, code, map[string]string{"error": err.Error()})
 }
 
 func (s *Server) create(w http.ResponseWriter, r *http.Request) {

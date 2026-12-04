@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -15,6 +17,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn/ctxwatch"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/ybray-almat/imagehost/internal/domain"
+	"github.com/ybray-almat/imagehost/internal/queue"
+	"github.com/ybray-almat/imagehost/internal/resilience"
 	"github.com/ybray-almat/imagehost/migrations"
 )
 
@@ -22,8 +26,11 @@ import (
 //   - primary:  writes + strong per-image reads (GetImage)   — "Strong per image" (SIS #1 NFR 6)
 //   - replica:  list queries (user / tag pages), may lag a few ms
 type Postgres struct {
-	primary *pgxpool.Pool
-	replica *pgxpool.Pool
+	ReplicaFallbacks atomic.Int64
+	ReplicaBreaker   *resilience.Breaker
+	ReplicaBudget    time.Duration
+	primary          *pgxpool.Pool
+	replica          *pgxpool.Pool
 	// QueryTimeout caps every statement in addition to the caller's deadline.
 	QueryTimeout time.Duration
 }
@@ -246,7 +253,7 @@ func (p *Postgres) Close() {
 
 // Truncate is used by the benchmark to start from a clean state.
 func (p *Postgres) Truncate(ctx context.Context) error {
-	_, err := p.primary.Exec(ctx, `TRUNCATE images, image_stats, image_tags, idempotency_keys, albums RESTART IDENTITY`)
+	_, err := p.primary.Exec(ctx, `TRUNCATE images, image_stats, image_tags, idempotency_keys, albums, outbox RESTART IDENTITY`)
 	return err
 }
 
@@ -482,11 +489,13 @@ func (p *Postgres) MarkProcessing(ctx context.Context, id, owner int64) (*domain
 	if curOwner != owner {
 		return nil, domain.ErrPermission
 	}
+	transitioned := false
 	switch domain.Status(status) {
 	case domain.StatusPending:
 		if _, err = tx.Exec(ctx, `UPDATE images SET status='PROCESSING', updated_at=now() WHERE image_id=$1`, id); err != nil {
 			return nil, err
 		}
+		transitioned = true
 	case domain.StatusProcessing, domain.StatusReady:
 		// repeated /complete -> same 202, no side effects
 	default:
@@ -496,7 +505,61 @@ func (p *Postgres) MarkProcessing(ctx context.Context, id, owner int64) (*domain
 	if err != nil {
 		return nil, err
 	}
+	if transitioned {
+		payload, _ := json.Marshal(queue.Job{ImageID: out.ImageID, OwnerID: out.OwnerID, StorageKey: out.StorageKey, Tags: out.Tags, EnqueuedAt: time.Now().UTC()})
+		if _, err = tx.Exec(ctx, `INSERT INTO outbox(topic, key, payload) VALUES ($1, $2, $3)`,
+			queue.TopicImageUploaded, strconv.FormatInt(out.ImageID, 10), payload); err != nil {
+			return nil, err
+		}
+	}
 	return out, tx.Commit(ctx)
+}
+
+type OutboxRecord struct {
+	ID        int64
+	Topic     string
+	Key       string
+	Payload   []byte
+	CreatedAt time.Time
+}
+
+func (p *Postgres) ClaimOutbox(ctx context.Context, limit int, publish func([]OutboxRecord) error) (int, error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	tx, err := p.primary.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer rollback(ctx, tx)
+	rows, err := tx.Query(ctx, `DELETE FROM outbox WHERE id IN (
+		SELECT id FROM outbox ORDER BY id LIMIT $1 FOR UPDATE SKIP LOCKED)
+		RETURNING id, topic, key, payload, created_at`, limit)
+	if err != nil {
+		return 0, err
+	}
+	recs, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (OutboxRecord, error) {
+		var o OutboxRecord
+		err := r.Scan(&o.ID, &o.Topic, &o.Key, &o.Payload, &o.CreatedAt)
+		return o, err
+	})
+	if err != nil {
+		return 0, err
+	}
+	if len(recs) == 0 {
+		return 0, nil
+	}
+	if err := publish(recs); err != nil {
+		return 0, err
+	}
+	return len(recs), tx.Commit(ctx)
+}
+
+func (p *Postgres) OutboxBacklog(ctx context.Context) (int64, error) {
+	ctx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	var n int64
+	err := p.primary.QueryRow(ctx, `SELECT count(*) FROM outbox`).Scan(&n)
+	return n, err
 }
 
 func (p *Postgres) MarkReady(ctx context.Context, id int64, w, h int32, variants []domain.Variant) error {
@@ -562,6 +625,48 @@ func (p *Postgres) ListByTag(ctx context.Context, tag string, after *domain.Curs
 }
 
 func (p *Postgres) list(ctx context.Context, pool *pgxpool.Pool, q string, args ...any) ([]*domain.Image, error) {
+	if pool == p.replica && p.replica != p.primary {
+		imgs, tried, err := p.listReplica(ctx, q, args...)
+		if tried && err == nil {
+			return imgs, nil
+		}
+		if ctx.Err() != nil {
+			return nil, err
+		}
+		if tried {
+			p.ReplicaFallbacks.Add(1)
+		}
+		pool = p.primary
+	}
+	return query(ctx, pool, q, args...)
+}
+
+func (p *Postgres) listReplica(ctx context.Context, q string, args ...any) ([]*domain.Image, bool, error) {
+	var done func(bool)
+	if p.ReplicaBreaker != nil {
+		d, err := p.ReplicaBreaker.Allow()
+		if err != nil {
+			return nil, false, err
+		}
+		done = d
+	}
+	budget := p.ReplicaBudget
+	if dl, ok := ctx.Deadline(); ok && budget > 0 {
+		budget = min(budget, time.Until(dl)/2)
+	}
+	rctx, cancel := ctx, context.CancelFunc(func() {})
+	if budget > 0 {
+		rctx, cancel = context.WithTimeout(ctx, budget)
+	}
+	imgs, err := query(rctx, p.replica, q, args...)
+	cancel()
+	if done != nil {
+		done(err != nil && ctx.Err() == nil)
+	}
+	return imgs, true, err
+}
+
+func query(ctx context.Context, pool *pgxpool.Pool, q string, args ...any) ([]*domain.Image, error) {
 	rows, err := pool.Query(ctx, q, args...)
 	if err != nil {
 		return nil, err

@@ -5,19 +5,19 @@ UPDATE image_stats s SET view_count = s.view_count + d.n
  FROM unnest(ARRAY(SELECT (random() * 999999)::bigint + 1 FROM generate_series(1, 5000)), array_fill(3::bigint, ARRAY[5000])) AS d(id, n)
  WHERE s.image_id = d.id;
 
-Update on image_stats s  (cost=100.43..9412.81 rows=0 width=0) (actual time=774.037..774.040 rows=0 loops=1)
+Update on image_stats s  (cost=100.43..9412.81 rows=0 width=0) (actual time=800.076..800.079 rows=0 loops=1)
   Buffers: shared hit=32726 read=5959 dirtied=3695
-  I/O Timings: shared read=34.185
+  I/O Timings: shared read=359.941
   InitPlan 1 (returns $0)
-    ->  Function Scan on generate_series  (cost=0.00..100.00 rows=5000 width=8) (actual time=0.308..0.704 rows=5000 loops=1)
-  ->  Nested Loop  (cost=0.43..9312.81 rows=5000 width=54) (actual time=1.803..62.657 rows=5000 loops=1)
+    ->  Function Scan on generate_series  (cost=0.00..100.00 rows=5000 width=8) (actual time=0.243..0.692 rows=5000 loops=1)
+  ->  Nested Loop  (cost=0.43..9312.81 rows=5000 width=54) (actual time=2.010..391.065 rows=5000 loops=1)
         Buffers: shared hit=14044 read=5956
-        I/O Timings: shared read=33.827
-        ->  Function Scan on d  (cost=0.01..50.01 rows=5000 width=56) (actual time=1.770..4.078 rows=5000 loops=1)
-        ->  Index Scan using image_stats_pkey on image_stats s  (cost=0.42..1.85 rows=1 width=22) (actual time=0.011..0.011 rows=1 loops=5000)
+        I/O Timings: shared read=359.553
+        ->  Function Scan on d  (cost=0.01..50.01 rows=5000 width=56) (actual time=1.741..3.335 rows=5000 loops=1)
+        ->  Index Scan using image_stats_pkey on image_stats s  (cost=0.42..1.85 rows=1 width=22) (actual time=0.077..0.077 rows=1 loops=5000)
               Index Cond: (image_id = d.id)
               Buffers: shared hit=14044 read=5956
-              I/O Timings: shared read=33.827
+              I/O Timings: shared read=359.553
 Settings: effective_cache_size = '2GB', jit = 'off', random_page_cost = '1.1', effective_io_concurrency = '200', work_mem = '16MB'
-Planning Time: 0.164 ms
-Execution Time: 775.239 ms
+Planning Time: 0.295 ms
+Execution Time: 801.081 ms

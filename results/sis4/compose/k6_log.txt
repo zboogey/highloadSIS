@@ -1,0 +1,63 @@
+time="2026-12-04T17:53:16Z" level=error msg="thresholds on metrics 'http_req_duration{op:complete}, http_req_duration{op:create}, http_req_duration{op:gallery}, http_req_duration{op:get}, http_req_duration{op:tag}, http_req_failed{op:complete}, http_req_failed{op:create}, http_req_failed{op:gallery}, http_req_failed{op:get}, http_req_failed{op:tag}' have been crossed"
+
+===K6_SUMMARY_BEGIN===
+{
+  "rate_target": 1200,
+  "stages": {
+    "warm": "15s",
+    "ramp": "45s",
+    "hold": "60s",
+    "down": "5s"
+  },
+  "http_reqs": {
+    "count": 113691,
+    "rate": 909.4821358490609
+  },
+  "dropped_iterations": {
+    "count": 2385,
+    "rate": 19.079037865794216
+  },
+  "ops": {
+    "get": {
+      "p50_ms": 50.977664,
+      "p95_ms": 288.5917735,
+      "p99_ms": 497.9006335,
+      "max_ms": 1220.074137,
+      "avg_ms": 86.51028943357828,
+      "error_rate": 0.09154994653535926
+    },
+    "gallery": {
+      "p50_ms": 49.015994,
+      "p95_ms": 283.7867559499999,
+      "p99_ms": 533.7016550999978,
+      "max_ms": 1172.785726,
+      "avg_ms": 85.188093689861,
+      "error_rate": 0.034547891786497684
+    },
+    "tag": {
+      "p50_ms": 45.2587195,
+      "p95_ms": 286.4940913,
+      "p99_ms": 501.04058435999883,
+      "max_ms": 1111.590664,
+      "avg_ms": 82.08347909134007,
+      "error_rate": 0.03245214220601641
+    },
+    "create": {
+      "p50_ms": 63.071366999999995,
+      "p95_ms": 312.0055663,
+      "p99_ms": 533.17147532,
+      "max_ms": 925.755918,
+      "avg_ms": 97.62740490273737,
+      "error_rate": 0.07335766423357665
+    },
+    "complete": {
+      "p50_ms": 51.269994,
+      "p95_ms": 310.1030757499999,
+      "p99_ms": 537.0046987599991,
+      "max_ms": 1478.318796,
+      "avg_ms": 90.36536216719175,
+      "error_rate": 0.05612445844820796
+    }
+  }
+}
+===K6_SUMMARY_END===

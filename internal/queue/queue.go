@@ -11,9 +11,17 @@ import (
 	"time"
 )
 
+const (
+	TopicImageUploaded    = "image.uploaded"
+	TopicImageUploadedDLQ = "image.uploaded.dlq"
+)
+
 type Job struct {
-	ImageID    int64
-	StorageKey string
+	ImageID    int64     `json:"image_id"`
+	OwnerID    int64     `json:"owner_id"`
+	StorageKey string    `json:"storage_key"`
+	Tags       []string  `json:"tags"`
+	EnqueuedAt time.Time `json:"enqueued_at"`
 }
 
 type Publisher interface {

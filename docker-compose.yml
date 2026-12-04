@@ -81,17 +81,58 @@ services:
       interval: 2s
       retries: 30
 
+  kafka:
+    image: apache/kafka:3.9.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: -Xmx512m -Xms512m
+    ports: ["9092:9092"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092 >/dev/null 2>&1"]
+      interval: 5s
+      retries: 30
+
   # Image Metadata Service: gRPC :9090 (primary) + REST/JSON baseline :8080
   server:
     build: { context: ., target: server }
     pull_policy: build
-    image: imagehost/server:sis3
+    image: imagehost/server:sis4
     environment: *server-env
     ports: ["9090:9090", "8080:8080"]
     restart: unless-stopped
     depends_on:
       pgbouncer: { condition: service_healthy }
       redis: { condition: service_healthy }
+
+  worker:
+    image: imagehost/server:sis4
+    pull_policy: never
+    entrypoint: ["/worker"]
+    environment:
+      DATABASE_URL: postgres://imagehost:imagehost@pgbouncer:6432/imagehost?sslmode=disable
+      REDIS_ADDR: redis:6379
+      KAFKA_BROKERS: kafka:29092
+    ports: ["8081:8081"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/worker", "-healthcheck"]
+      interval: 3s
+      retries: 20
+    depends_on:
+      server: { condition: service_healthy }
+      kafka: { condition: service_healthy }
 
   # ---------- tools (not started by `up`, run on demand) ----------
 
@@ -101,8 +142,10 @@ services:
     working_dir: /src
     environment:
       TEST_DATABASE_URL: postgres://imagehost:imagehost@postgres:5432/imagehost?sslmode=disable
+      TEST_KAFKA_BROKERS: kafka:29092
     depends_on:
       postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
     volumes:
       - .:/src
       - gocache:/root/go/pkg/mod
@@ -113,7 +156,7 @@ services:
     profiles: [tools]
     build: { context: ., target: tools }
     pull_policy: build
-    image: imagehost/tools:sis3
+    image: imagehost/tools:sis4
     volumes: [./results:/results]
     depends_on:
       server: { condition: service_healthy }
@@ -128,7 +171,7 @@ services:
     profiles: [tools]
     build: { context: ., target: tools }
     pull_policy: build
-    image: imagehost/tools:sis3
+    image: imagehost/tools:sis4
     environment:
       DBBENCH_ARGS: ${DBBENCH_ARGS:-all}
     volumes: [./results:/results]
@@ -145,7 +188,7 @@ services:
   # Second service instance with injected failures on CreateImage
   server-faults:
     profiles: [faults]
-    image: imagehost/server:sis3
+    image: imagehost/server:sis4
     build: { context: ., target: server }
     pull_policy: build
     environment: *server-env
@@ -160,7 +203,7 @@ services:
 
   faultdemo:
     profiles: [faults]
-    image: imagehost/tools:sis3
+    image: imagehost/tools:sis4
     build: { context: ., target: tools }
     pull_policy: build
     volumes: [./results:/results]

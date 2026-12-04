@@ -5,14 +5,14 @@ SELECT i.image_id, i.public_id, i.owner_id, coalesce(i.album_id,0), i.status::te
  i.title, i.description, i.tags, i.size_bytes, i.width, i.height, i.sha256, i.content_type, i.storage_key,
  i.variants, i.version, i.created_at, coalesce(s.view_count,0) FROM images i LEFT JOIN image_stats s ON s.image_id = i.image_id WHERE i.image_id = 500000;
 
-Nested Loop Left Join  (cost=0.85..5.30 rows=1 width=813) (actual time=0.030..0.032 rows=1 loops=1)
+Nested Loop Left Join  (cost=0.85..5.30 rows=1 width=813) (actual time=0.034..0.035 rows=1 loops=1)
   Buffers: shared hit=8
-  ->  Index Scan using images_pkey on images i  (cost=0.42..2.64 rows=1 width=749) (actual time=0.015..0.016 rows=1 loops=1)
+  ->  Index Scan using images_pkey on images i  (cost=0.42..2.64 rows=1 width=749) (actual time=0.008..0.008 rows=1 loops=1)
         Index Cond: (image_id = 500000)
         Buffers: shared hit=4
-  ->  Index Scan using image_stats_pkey on image_stats s  (cost=0.42..2.64 rows=1 width=16) (actual time=0.009..0.009 rows=1 loops=1)
+  ->  Index Scan using image_stats_pkey on image_stats s  (cost=0.42..2.64 rows=1 width=16) (actual time=0.023..0.023 rows=1 loops=1)
         Index Cond: (image_id = 500000)
         Buffers: shared hit=4
 Settings: effective_cache_size = '2GB', jit = 'off', random_page_cost = '1.1', effective_io_concurrency = '200', work_mem = '16MB'
-Planning Time: 0.133 ms
-Execution Time: 0.062 ms
+Planning Time: 0.100 ms
+Execution Time: 0.077 ms

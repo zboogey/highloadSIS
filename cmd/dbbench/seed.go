@@ -144,3 +144,43 @@ func waitReplica(ctx context.Context, c *config, maxWait time.Duration) error {
 	}
 	return fmt.Errorf("replica did not catch up to %s in %s", target, maxWait)
 }
+
+func seedApp(ctx context.Context, c *config) error {
+	conn, err := connect(ctx, c.primary, c.appDB)
+	if err != nil {
+		return err
+	}
+	defer conn.Close(ctx)
+	for i := 0; ; i++ {
+		var v int
+		err := conn.QueryRow(ctx, `SELECT coalesce(max(version),0) FROM schema_migrations`).Scan(&v)
+		if err == nil && v >= latestVersion() {
+			break
+		}
+		if i > 120 {
+			return fmt.Errorf("schema not migrated to v%d after 4 minutes (is the server running?)", latestVersion())
+		}
+		log.Printf("waiting for the server to migrate %s (have v%d, want v%d)", c.appDB, v, latestVersion())
+		time.Sleep(2 * time.Second)
+	}
+	var n int64
+	if err := conn.QueryRow(ctx, `SELECT count(*) FROM images`).Scan(&n); err != nil {
+		return err
+	}
+	if n > 0 {
+		log.Printf("%s already has %d images, skipping seed", c.appDB, n)
+		return nil
+	}
+	t0 := time.Now()
+	sql := strings.NewReplacer("{{rows}}", strconv.Itoa(c.rows), "{{users}}", strconv.Itoa(c.users)).Replace(seedSQL)
+	if _, err := conn.Exec(ctx, sql, pgx.QueryExecModeSimpleProtocol); err != nil {
+		return fmt.Errorf("seed: %w", err)
+	}
+	for _, t := range []string{"images", "image_stats", "image_tags"} {
+		if _, err := conn.Exec(ctx, "VACUUM ANALYZE "+t); err != nil {
+			return err
+		}
+	}
+	log.Printf("%s: seeded %d images / %d users in %s", c.appDB, c.rows, c.users, time.Since(t0).Round(time.Second))
+	return nil
+}

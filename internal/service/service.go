@@ -19,6 +19,7 @@ import (
 	"github.com/ybray-almat/imagehost/internal/cache"
 	"github.com/ybray-almat/imagehost/internal/domain"
 	"github.com/ybray-almat/imagehost/internal/queue"
+	"github.com/ybray-almat/imagehost/internal/resilience"
 	"github.com/ybray-almat/imagehost/internal/storage"
 	"github.com/ybray-almat/imagehost/internal/store"
 )
@@ -42,7 +43,35 @@ type Service struct {
 	Queue   queue.Publisher
 	Storage storage.Presigner
 	Log     *slog.Logger
+	Limits  Limits
+	Lists   ListCache
+	Work    func(storageKey string)
 	sf      singleflight.Group
+}
+
+type Limits struct {
+	Get   *resilience.Bulkhead
+	List  *resilience.Bulkhead
+	Write *resilience.Bulkhead
+}
+
+type ListCache struct {
+	Enabled   bool
+	UserFresh time.Duration
+	TagFresh  time.Duration
+	Keep      time.Duration
+}
+
+func DefaultListCache() ListCache {
+	return ListCache{Enabled: true, UserFresh: 30 * time.Second, TagFresh: 15 * time.Second, Keep: 10 * time.Minute}
+}
+
+func enter(ctx context.Context, b *resilience.Bulkhead) (func(), error) {
+	release, err := b.Acquire(ctx)
+	if errors.Is(err, resilience.ErrBulkheadFull) {
+		return nil, fmt.Errorf("%w: %s bulkhead full", domain.ErrOverloaded, b.Name)
+	}
+	return release, err
 }
 
 type CreateInput struct {
@@ -134,7 +163,12 @@ func (s *Service) Create(ctx context.Context, owner int64, idemKey string, in Cr
 		SizeBytes: in.SizeBytes, SHA256: in.SHA256, ContentType: in.ContentType,
 		StorageKey: "u/" + strconv.FormatInt(owner, 10) + "/" + pub,
 	}
+	release, err := enter(ctx, s.Limits.Write)
+	if err != nil {
+		return nil, err
+	}
 	out, replayed, err := s.Store.CreateImage(ctx, img, idem)
+	release()
 	if err != nil {
 		return nil, err
 	}
@@ -149,13 +183,19 @@ func (s *Service) Complete(ctx context.Context, owner, id int64) (domain.Status,
 	if err := budget(ctx); err != nil {
 		return "", err
 	}
+	release, err := enter(ctx, s.Limits.Write)
+	if err != nil {
+		return "", err
+	}
 	img, err := s.Store.MarkProcessing(ctx, id, owner)
+	release()
 	if err != nil {
 		return "", err
 	}
 	s.invalidate(ctx, id)
-	if img.Status == domain.StatusProcessing {
-		if err := s.Queue.Publish(ctx, queue.Job{ImageID: id, StorageKey: img.StorageKey}); err != nil {
+	if s.Queue != nil && img.Status == domain.StatusProcessing {
+		j := queue.Job{ImageID: id, OwnerID: img.OwnerID, StorageKey: img.StorageKey, Tags: img.Tags, EnqueuedAt: time.Now().UTC()}
+		if err := s.Queue.Publish(ctx, j); err != nil {
 			return "", fmt.Errorf("%w: %v", domain.ErrUnavailable, err)
 		}
 	}
@@ -182,7 +222,12 @@ func (s *Service) Get(ctx context.Context, viewer, id int64) (*domain.Image, err
 		}
 		// singleflight: N concurrent misses for one hot key -> 1 DB query (stampede protection).
 		v, err, _ := s.sf.Do(strconv.FormatInt(id, 10), func() (any, error) {
+			release, err := enter(ctx, s.Limits.Get)
+			if err != nil {
+				return nil, err
+			}
 			img, err := s.Store.GetImage(ctx, id)
+			release()
 			if errors.Is(err, domain.ErrNotFound) {
 				_ = s.Cache.SetMissing(ctx, id)
 				return nil, err
@@ -237,11 +282,17 @@ func (s *Service) Update(ctx context.Context, owner, id int64, p domain.Patch, e
 		}{id, expectedVersion, p})
 		idem = &domain.IdemKey{OwnerID: owner, Key: idemKey, Method: "UpdateImage", RequestHash: domain.HashRequest(b)}
 	}
+	release, err := enter(ctx, s.Limits.Write)
+	if err != nil {
+		return nil, err
+	}
 	img, _, err := s.Store.UpdateImage(ctx, id, owner, p, expectedVersion, idem)
+	release()
 	if err != nil {
 		return nil, err
 	}
 	s.invalidate(ctx, id) // SIS #1: write -> update DB -> delete key in Redis
+	s.invalidateLists(ctx, owner, img.Tags)
 	return img, nil
 }
 
@@ -249,10 +300,17 @@ func (s *Service) Delete(ctx context.Context, owner, id int64) error {
 	if err := budget(ctx); err != nil {
 		return err
 	}
-	if err := s.Store.DeleteImage(ctx, id, owner); err != nil {
+	release, err := enter(ctx, s.Limits.Write)
+	if err != nil {
+		return err
+	}
+	err = s.Store.DeleteImage(ctx, id, owner)
+	release()
+	if err != nil {
 		return err
 	}
 	s.invalidate(ctx, id)
+	s.invalidateLists(ctx, owner, nil)
 	return nil
 }
 
@@ -275,7 +333,20 @@ func (s *Service) ListUser(ctx context.Context, viewer, user int64, cursor strin
 		return nil, "", err
 	}
 	n := pageSize(size)
-	imgs, err := s.Store.ListByOwner(ctx, user, viewer == user, cur, n)
+	load := func() ([]*domain.Image, error) {
+		release, err := enter(ctx, s.Limits.List)
+		if err != nil {
+			return nil, err
+		}
+		defer release()
+		return s.Store.ListByOwner(ctx, user, viewer == user, cur, n)
+	}
+	var imgs []*domain.Image
+	if s.Lists.Enabled && cur == nil && viewer != user {
+		imgs, err = s.cachedList(ctx, cache.UserListKey(user), strconv.Itoa(n), s.Lists.UserFresh, load)
+	} else {
+		imgs, err = load()
+	}
 	if err != nil {
 		return nil, "", err
 	}
@@ -295,7 +366,20 @@ func (s *Service) ListTag(ctx context.Context, tag, cursor string, size int32) (
 		return nil, "", err
 	}
 	n := pageSize(size)
-	imgs, err := s.Store.ListByTag(ctx, tag, cur, n)
+	load := func() ([]*domain.Image, error) {
+		release, err := enter(ctx, s.Limits.List)
+		if err != nil {
+			return nil, err
+		}
+		defer release()
+		return s.Store.ListByTag(ctx, tag, cur, n)
+	}
+	var imgs []*domain.Image
+	if s.Lists.Enabled && cur == nil {
+		imgs, err = s.cachedList(ctx, cache.TagListKey(tag), strconv.Itoa(n), s.Lists.TagFresh, load)
+	} else {
+		imgs, err = load()
+	}
 	if err != nil {
 		return nil, "", err
 	}
@@ -307,6 +391,60 @@ func nextCursor(imgs []*domain.Image, n int) string {
 		return ""
 	}
 	return store.EncodeCursor(imgs[len(imgs)-1])
+}
+
+type listEnvelope struct {
+	At   int64           `json:"at"`
+	Imgs []*domain.Image `json:"imgs"`
+}
+
+func degradable(err error) bool {
+	for _, b := range []error{domain.ErrInvalidArgument, domain.ErrNotFound, domain.ErrPermission} {
+		if errors.Is(err, b) {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *Service) cachedList(ctx context.Context, key, field string, fresh time.Duration, load func() ([]*domain.Image, error)) ([]*domain.Image, error) {
+	var stale []*domain.Image
+	if b, err := s.Cache.GetList(ctx, key, field); err == nil {
+		var env listEnvelope
+		if json.Unmarshal(b, &env) == nil {
+			if time.Since(time.UnixMilli(env.At)) < fresh {
+				return env.Imgs, nil
+			}
+			stale = env.Imgs
+		}
+	}
+	v, err, _ := s.sf.Do(key+"|"+field, func() (any, error) {
+		imgs, err := load()
+		if err != nil {
+			return nil, err
+		}
+		b, _ := json.Marshal(listEnvelope{At: time.Now().UnixMilli(), Imgs: imgs})
+		_ = s.Cache.SetList(context.WithoutCancel(ctx), key, field, b, s.Lists.Keep)
+		return imgs, nil
+	})
+	if err != nil {
+		if stale != nil && degradable(err) {
+			s.Log.Warn("serving stale list", "key", key, "err", err)
+			return stale, nil
+		}
+		return nil, err
+	}
+	return v.([]*domain.Image), nil
+}
+
+func (s *Service) invalidateLists(ctx context.Context, owner int64, tags []string) {
+	keys := []string{cache.UserListKey(owner)}
+	for _, t := range tags {
+		keys = append(keys, cache.TagListKey(t))
+	}
+	if err := s.Cache.DelLists(context.WithoutCancel(ctx), keys...); err != nil {
+		s.Log.Warn("list cache invalidate failed", "owner", owner, "err", err)
+	}
 }
 
 func (s *Service) invalidate(ctx context.Context, id int64) {
@@ -321,7 +459,11 @@ func (s *Service) ShareURL(img *domain.Image) string { return s.Storage.ShareURL
 // ProcessJob is the Processing Worker: read original, write variants, mark READY.
 // Idempotent: MarkReady only moves PROCESSING -> READY.
 func (s *Service) ProcessJob(ctx context.Context, j queue.Job) error {
-	time.Sleep(20 * time.Millisecond) // stands in for decode + resize (SIS #4 scales this out)
+	if s.Work != nil {
+		s.Work(j.StorageKey)
+	} else {
+		time.Sleep(20 * time.Millisecond)
+	}
 	variants := []domain.Variant{
 		{Name: "thumb", URL: s.Storage.CDNURL(j.StorageKey, "thumb"), Width: 256, Height: 256},
 		{Name: "medium", URL: s.Storage.CDNURL(j.StorageKey, "medium"), Width: 1024, Height: 768},
@@ -331,6 +473,9 @@ func (s *Service) ProcessJob(ctx context.Context, j queue.Job) error {
 		return err
 	}
 	s.invalidate(ctx, j.ImageID)
+	if j.OwnerID != 0 {
+		s.invalidateLists(ctx, j.OwnerID, j.Tags)
+	}
 	return nil
 }
 

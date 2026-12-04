@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-replica
+  labels: {app: postgres-replica}
+spec:
+  selector: {app: postgres-replica}
+  ports:
+    - name: pg
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-replica
+spec:
+  serviceName: postgres-replica
+  replicas: 1
+  selector:
+    matchLabels: {app: postgres-replica}
+  template:
+    metadata:
+      labels: {app: postgres-replica}
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          command: ["/scripts/replica-entrypoint.sh"]
+          args: ["-c", "shared_buffers=256MB", "-c", "max_connections=200", "-c", "effective_cache_size=1GB",
+                 "-c", "hot_standby=on", "-c", "hot_standby_feedback=on", "-c", "max_wal_senders=10",
+                 "-c", "max_replication_slots=10", "-c", "track_io_timing=on"]
+          env:
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - {name: PRIMARY_HOST, value: postgres}
+            - name: PRIMARY_USER
+              valueFrom: {secretKeyRef: {name: db, key: POSTGRES_USER}}
+            - name: PRIMARY_PASSWORD
+              valueFrom: {secretKeyRef: {name: db, key: POSTGRES_PASSWORD}}
+            - name: REPLICATION_PASSWORD
+              valueFrom: {secretKeyRef: {name: db, key: REPLICATION_PASSWORD}}
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            exec:
+              command: ["bash", "-c", "pg_isready -U imagehost -d imagehost && psql -U imagehost -d imagehost -tAc 'select pg_is_in_recovery()' | grep -q t"]
+            periodSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {cpu: "2", memory: 1Gi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: scripts, mountPath: /scripts}
+            - {name: shm, mountPath: /dev/shm}
+      volumes:
+        - name: scripts
+          configMap: {name: replica-scripts, defaultMode: 0755}
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: 512Mi}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests: {storage: 2Gi}

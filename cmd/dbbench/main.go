@@ -36,6 +36,7 @@ type config struct {
 	instances, poolSize       int
 	purgeKeys                 int
 	stages                    string
+	appDB                     string
 }
 
 type dbStore interface {
@@ -182,6 +183,7 @@ func main() {
 	flag.IntVar(&c.poolSize, "pool", 32, "pgx pool size per instance")
 	flag.IntVar(&c.purgeKeys, "purge-keys", 1_000_000, "stale idempotency keys for the purge experiment")
 	flag.StringVar(&c.stages, "stages", "S0,S1,S2,S3", "mixed: stages to run")
+	flag.StringVar(&c.appDB, "app-db", "imagehost", "seedapp: the service's own database (already migrated by the server)")
 	flag.Parse()
 	log.SetFlags(log.Ltime)
 
@@ -192,6 +194,7 @@ func main() {
 	ctx := context.Background()
 	all := map[string]func(context.Context, *config) error{
 		"seed":     seed,
+		"seedapp":  seedApp,
 		"explain":  explain,
 		"mixed":    mixed,
 		"isolated": isolated,

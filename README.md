@@ -1,410 +1,240 @@
-# SIS #3: Database tuning (T9. Image Hosting, metadata)
+# SIS #4: Scale-out and resilience (T9. Image Hosting, metadata)
 
-Продолжение SIS #1 и SIS #2 (тот же Image Metadata Service на Go, описание SIS #2 лежит в [`docs/SIS2.md`](docs/SIS2.md)). В SIS #3 настраиваем PostgreSQL под нагрузку из SIS #1:
+Продолжение SIS #1–#3 (тот же Image Metadata Service на Go). Описание прошлых этапов: [`docs/SIS2.md`](docs/SIS2.md) (gRPC, кеш, fault injection), [`docs/SIS3.md`](docs/SIS3.md) (индексы, партиции, реплика, PgBouncer).
 
-1. Спроектировали схему и индексы под реальные запросы, проверили каждый запрос через `EXPLAIN (ANALYZE, BUFFERS)`.
-2. Применили партиционирование там, где оно даёт выигрыш (`idempotency_keys`, по дням).
-3. Подняли read replica (streaming replication) и развели запросы между primary и репликой.
-4. Поставили PgBouncer (transaction pooling) между сервисом и базой.
-5. Сделали бенчмарк «до / после» с p50 / p95 / p99 и объяснили, откуда взялся каждый выигрыш.
+В SIS #4 сервис:
 
-**«До»** здесь означает ровно то, что было сдано в SIS #2: схема `001_init.sql`, один primary, у каждого инстанса сервиса свой pgx-пул на 32 соединения. Код «до» скопирован в [`cmd/dbbench/sis2/store.go`](cmd/dbbench/sis2/store.go): SQL и логика те же, добавлен только прогрев пула для бенчмарка. Так бенчмарк гоняет старый и новый код на одинаковых данных.
+1. Получил **кеш списков** (галерея пользователя, лента тега) поверх кеша картинок из SIS #2.
+2. Обрабатывает загрузки **асинхронно через Kafka**: transactional outbox → topic `image.uploaded` → отдельный deployment `worker` (consumer group), ретраи и DLQ.
+3. Получил **паттерны устойчивости**: circuit breaker на каждую зависимость, bulkhead + load shedding (429), stale-on-error, fallback реплика → primary, graceful drain.
+4. Разворачивается в **Kubernetes** (kind) с **HPA** для API и воркера.
+5. Прогоняется **нагрузочным тестом k6** внутри кластера, по итогам **анализ узких мест**.
 
 ## Что сделано и где это лежит
 
 | Что | Где |
 |---|---|
-| Миграции с версиями (`schema_migrations`, advisory lock, каждая в своей транзакции) | `migrations/`, `internal/store/postgres.go` (`MigrateTo`) |
-| Лента тегов `image_tags` + триггер синхронизации, удалён GIN | `migrations/002_sis3_tuning.sql` |
-| `image_stats`: `fillfactor = 70` (HOT-апдейты), flush пачками по 500 id в порядке id | `002_sis3_tuning.sql`, `003_db_settings.sql`, `store.AddViews` |
-| Партиционирование `idempotency_keys` по дням, создание и удаление партиций | `002_sis3_tuning.sql` (`idem_maintain`), `store.MaintainPartitions`, горутина в `cmd/server` |
-| Настройки планировщика на уровне БД: `jit=off`, `random_page_cost=1.1`, `work_mem=16MB`, `effective_io_concurrency=200` | `migrations/003_db_settings.sql` |
-| CreateImage за меньшее число round trip'ов (CTE + batch) | `store.CreateImage` |
-| Read replica (pg_basebackup + слот репликации) | `docker/postgres/`, `docker-compose.yml` (`postgres-replica`) |
-| Маршрутизация чтений: что идёт на primary, что на реплику | `store.ListByOwner`, `store.ListByTag` |
-| PgBouncer, transaction mode, prepared statements, проброс `statement_timeout` | `docker/pgbouncer/pgbouncer.ini` |
-| Таймаут запроса не убивает соединение: cancel request вместо close, `ROLLBACK` с отдельным context | `store.NewPostgres` (`CancelRequestContextWatcherHandler`), `rollback()` |
-| Бенчмарк: сид 1M картинок, EXPLAIN, before/after, p50/p95/p99 | `cmd/dbbench/` |
-| Интеграционные тесты на настоящем PostgreSQL | `internal/store/postgres_test.go` |
-| Все сырые результаты | `results/sis3/` |
+| Кеш списков: первая страница галереи / ленты тега в Redis hash, soft TTL + hard TTL, singleflight, инвалидация | `internal/service/service.go` (`cachedList`, `invalidateLists`), `internal/cache/cache.go` (`GetList/SetList/DelLists`) |
+| Transactional outbox: событие пишется в той же транзакции, что `PENDING → PROCESSING` | `migrations/004_outbox.sql`, `store.MarkProcessing` |
+| Relay outbox → Kafka (`DELETE … FOR UPDATE SKIP LOCKED RETURNING`, produce sync, commit) | `store.ClaimOutbox`, `internal/bus/kafka.go` (`Relay`) |
+| Consumer group `image-processor`: at-least-once, ретраи с backoff, DLQ `image.uploaded.dlq` | `internal/bus/kafka.go` (`Consumer`), `cmd/worker/` |
+| Метрики воркера: processed / retried / DLQ, e2e lag p50/p95/p99, outbox backlog | `internal/bus/stats.go`, `GET :8081/metrics` |
+| Circuit breaker (primary, replica, Redis, Kafka produce) | `internal/resilience/breaker.go`, `store/guard.go`, `cache.NewRedis` |
+| Bulkhead + load shedding → 429 / `RESOURCE_EXHAUSTED` + `Retry-After` | `internal/resilience/bulkhead.go`, `service.enter`, `restapi`, `grpcapi` |
+| Чтения списков: реплика с бюджетом 150 мс, иначе primary | `store.listReplica` |
+| Readiness с состоянием брейкеров, drain после SIGTERM | `cmd/server/main.go` (`/readyz`, `-drain`) |
+| K8s-манифесты: StatefulSet'ы БД/Kafka, Deployment'ы API и воркера, HPA, PDB | `k8s/` |
+| Нагрузочный тест k6 (4 сценария, ramping arrival rate) | `loadtest/k6.js` |
+| Поднять кластер / прогнать нагрузку / снять таймлайн HPA | `scripts/k8s-up.sh`, `scripts/loadtest.sh`, `scripts/plot_timeline.py` |
+| Хаос-тесты на compose | `scripts/chaos.sh` → `results/sis4/chaos_log.txt` |
+| Тесты: брейкер и bulkhead, outbox → Kafka → consumer → DLQ на настоящих PostgreSQL и Kafka | `internal/resilience/breaker_test.go`, `internal/bus/kafka_test.go` |
 
-## Архитектура после SIS #3
+## Архитектура после SIS #4
 
 ```mermaid
 flowchart LR
-    GW[API GW] -->|gRPC| SVC["Image Metadata Service<br/>x3, pgx pool 32 на инстанс"]
-    SVC --> R[(Redis<br/>cache + view counters)]
-    SVC -->|"imagehost (rw)"| B{{"PgBouncer<br/>transaction mode<br/>16 server conns на БД"}}
-    SVC -->|"imagehost_ro (ro)"| B
-    B -->|"writes, GetImage,<br/>своя галерея владельца"| P[("PostgreSQL 16 primary<br/>images · image_tags · image_stats<br/>idempotency_keys (по дням)")]
-    B -->|"чужие галереи,<br/>лента тега"| RR[("PostgreSQL 16 replica<br/>hot standby")]
-    P ==>|"streaming replication<br/>слот replica1"| RR
-    R -.->|"flush счётчиков<br/>пачками по 500"| SVC
+    C[клиенты / k6] -->|"REST :8080, gRPC :9090"| API["api Deployment<br/>HPA 2–8 pods, CPU 60%<br/>breakers · bulkheads"]
+    API --> R[(Redis<br/>картинки + первые страницы списков)]
+    API --> B{{PgBouncer<br/>transaction mode}}
+    B --> P[("PostgreSQL primary<br/>images · image_tags · outbox")]
+    B --> RR[("PostgreSQL replica")]
+    P ==> RR
+    P -. "outbox rows" .-> W
+    W["worker Deployment<br/>HPA 1–6 pods<br/>relay + consumer"] -->|produce| K[["Kafka<br/>image.uploaded, 12 partitions"]]
+    K -->|"consumer group<br/>image-processor"| W
+    W -->|"MarkReady,<br/>invalidate lists"| B
+    W --> R
+    W -->|"после 3 попыток"| DLQ[["image.uploaded.dlq"]]
 
     classDef new fill:#e7f5ff,stroke:#1971c2
-    class B,RR new
+    class W,K,DLQ new
 ```
 
-Синим отмечено то, что добавилось в SIS #3. Сервис по-прежнему держит свой pgx-пул, но ходит не в PostgreSQL напрямую, а в PgBouncer. Тот держит не больше 16 (+4 резерв) настоящих соединений на базу, сколько бы инстансов сервиса ни было.
+Путь загрузки: `POST /v1/images` (PENDING) → клиент кладёт файл по presigned URL → `POST /v1/images/{id}/complete` возвращает **202** сразу после коммита `PROCESSING + outbox`. Всё остальное (ресайз, CDN-URL вариантов, `READY`, инвалидация списков) делает воркер.
 
-## Нагрузка, под которую тюним
+## Кеширование
 
-Из SIS #1: ~2 000 RPS чтений метаданных, 50 RPS загрузок в пике, 20M файлов, p99 < 100 мс. Redis отдаёт ~90 % чтений по id, поэтому до базы доходит меньше. Списки (галерея пользователя, лента тега) в SIS #2 не кешируются, их кеш появится в SIS #4.
-
-| Операция | Запрос к БД | RPS до БД (x1) | Где выполняется после SIS #3 |
+| Что | Ключ | Политика | Инвалидация |
 |---|---|---|---|
-| GetImage (промах кеша) | `images` по PK + `image_stats` по PK | 200 | primary (strong per image, NFR 6) |
-| Галерея пользователя | `images` по `(owner_id, created_at, image_id)`, keyset | 100 | чужая: реплика; своя: primary (read-your-writes) |
-| Лента тега | `image_tags` по `(tag, created_at, image_id)`, keyset | 50 | реплика |
-| CreateImage | idempotency lookup + `INSERT images/image_stats/idempotency_keys` | 50 | primary |
-| Complete + worker | `PENDING → PROCESSING → READY` | 50 + 50 | primary |
-| Flush счётчиков | `UPDATE image_stats ... FROM unnest(...)` | раз в минуту, 10–20k id | primary |
-| Очистка ключей идемпотентности | раньше `DELETE`, теперь `DROP` партиции | раз в час | primary |
+| Картинка по id (с SIS #2) | `img:{id}` | cache-aside, TTL 1 ч ± jitter, негативный кеш 60 с | `Update`, `Delete`, `MarkReady` |
+| Галерея пользователя (первая страница, чужой зритель) | hash `ls:user:{owner}`, поле = limit | soft TTL 30 с, hard TTL 10 мин | любое изменение картинок владельца |
+| Лента тега (первая страница) | hash `ls:tag:{tag}`, поле = limit | soft TTL 15 с, hard TTL 10 мин | `MarkReady` / `Update` / `Delete` картинки с этим тегом |
 
-Данные для замеров: **1 000 000 картинок у 20 000 пользователей** (`cmd/dbbench/seed.sql`). Распределения скошенные, как в жизни: у самого активного пользователя 37 тыс. картинок, самый популярный тег `nature` стоит на 230 тыс. картинок, `cats` на 58 тыс., хвостовые теги на 2–4 тыс. 92 % картинок в статусе READY, 80 % публичные.
+Почему так:
+- Кешируется только **первая страница без курсора**: это то, что открывают почти всегда. Страницы по курсору редкие и кешируются плохо (каждый курсор уникален).
+- **Своя галерея не кешируется**: после загрузки владелец должен сразу видеть картинку (read-your-writes из SIS #3). Чужим зрителям видны только публичные `READY`-картинки, это один и тот же список для всех, поэтому в поле hash'а только `limit`.
+- Все варианты одного списка лежат в одном hash, поэтому инвалидация это один `DEL` ключа, без `SCAN` по шаблону.
+- **Soft / hard TTL**: после 15–30 с запись считается несвежей и перечитывается, но лежит ещё 10 мин. Если база в этот момент недоступна (брейкер открыт, таймаут, bulkhead полон), отдаём несвежий список вместо ошибки (stale-on-error).
+- **singleflight**: при протухании горячего тега (`nature`) в базу идёт один запрос на под, а не сотни (защита от cache stampede).
 
-## Схема и индексы
+## Асинхронная обработка через Kafka
 
-```mermaid
-erDiagram
-    images ||--|| image_stats : "1:1, view_count"
-    images ||--o{ image_tags : "только READY + PUBLIC (триггер)"
-    images {
-        bigint image_id PK
-        char10 public_id UK
-        bigint owner_id
-        image_status status
-        image_privacy privacy
-        text_array tags
-        timestamptz created_at
-        bigint version
-    }
-    image_tags {
-        text tag PK
-        timestamptz created_at PK
-        bigint image_id PK
-    }
-    image_stats {
-        bigint image_id PK
-        bigint view_count "fillfactor 70"
-    }
-    idempotency_keys {
-        bigint owner_id PK
-        varchar idem_key PK
-        timestamptz created_at PK "partition key, RANGE по дням"
-        bytea request_hash
-        bigint resource_id
-    }
-```
+**Проблема двойной записи.** Если в `Complete` сначала закоммитить `PROCESSING` в PostgreSQL, а потом отправить событие в Kafka, то падение пода или недоступность Kafka между этими шагами оставят картинку в `PROCESSING` навсегда. Если сначала Kafka, а потом коммит, воркер может получить событие о картинке, которой ещё нет.
 
-| Индекс | Запрос, который он обслуживает | Решение в SIS #3 |
-|---|---|---|
-| `images_pkey (image_id)` | GetImage, join из списков | оставили |
-| `images_public_id_key (public_id)` | share-ссылка | оставили |
-| `images_owner_created_idx (owner_id, created_at DESC, image_id DESC) WHERE status <> 'DELETED'` | галерея пользователя, keyset | оставили: план и так `Index Scan` + `LIMIT 20`, ~0.1 мс (EXPLAIN 02, 03) |
-| `images_pending_idx (created_at) WHERE status = 'PENDING'` | GC незагруженных за 24 ч | оставили |
-| `images_tags_gin (tags) GIN` | лента тега | **удалили**: GIN не умеет отдавать строки в порядке `created_at`, поэтому для популярного тега Postgres собирал все совпадения и сортировал их |
-| `image_tags_pkey (tag, created_at, image_id)` | лента тега, keyset | **новая таблица**: одна строка на пару (тег, картинка), только для READY + PUBLIC |
-| `image_stats_pkey (image_id)` | flush счётчиков, join | оставили, но таблица теперь с `fillfactor = 70` |
-| `idempotency_keys_pYYYYMMDD_pkey (owner_id, idem_key, created_at)` | поиск ключа в CreateImage | PK каждой дневной партиции |
+**Решение: transactional outbox.** `MarkProcessing` в одной транзакции меняет статус и вставляет строку в `outbox` (только при реальном переходе `PENDING → PROCESSING`, повторный `complete` событие не дублирует). Relay в воркере забирает пачку до 500 строк через `DELETE … FOR UPDATE SKIP LOCKED RETURNING`, синхронно отправляет их в Kafka и только потом коммитит. Ошибка Kafka → rollback, строки остаются в outbox. Несколько реплик воркера разбирают outbox параллельно, `SKIP LOCKED` не даёт им взять одни и те же строки.
 
-### Почему лента тега стала отдельной таблицей
+**Consumer.** Group `image-processor`, ключ сообщения = `image_id`, 12 партиций (верхняя граница полезных реплик воркера). Offset коммитится после обработки всей пачки, поэтому доставка at-least-once. Обработка идемпотентна: `MarkReady` переводит только `PROCESSING → READY`, повторная доставка ничего не ломает. Ошибка обработки → ретраи с backoff 100 мс · 4ⁿ, после 3 попыток сообщение уходит в `image.uploaded.dlq` с заголовками `error`, `attempts`, `source` (topic/partition/offset), а партиция идёт дальше. Нечитаемое сообщение (poison) сразу уходит в DLQ.
 
-Запрос «последние 20 публичных картинок с тегом X» — это top-N по `created_at` внутри тега. С GIN по `text[]` порядок получить нельзя: Postgres находит все 230 тыс. строк с `nature`, читает их из heap (на 1M строк это 93 тыс. страниц), выкидывает не-READY и не-PUBLIC, сортирует (сортировка уходит на диск) и только потом берёт 20. B-tree по массиву тоже не поможет. Поэтому теги развёрнуты в `image_tags(tag, created_at, image_id)`: первая страница ленты читается как `Index Only Scan Backward` ровно по 20 записям индекса.
+**Масштабирование.** Воркер stateless, реплик может быть до числа партиций. При ребалансе (HPA добавил под) незакоммиченные сообщения передоставляются, это нормально из-за идемпотентности. При SIGTERM воркер дожидается текущей пачки, коммитит offset и только потом выходит из группы.
 
-Таблицу синхронизирует триггер `images_sync_tags` в той же транзакции, что и изменение картинки: строки появляются при переходе в READY + PUBLIC и исчезают при смене тегов, приватности, удалении. Если менялся только title, триггер сразу выходит. Поэтому лента не может разойтись с `images`, и код сервиса про неё не знает. Это проверяют тесты `TestTagFeedFollowsImageState` и `TestTagFeedPagination`.
+## Паттерны устойчивости
 
-Цена такого решения: каждая картинка даёт 1–4 строки в `image_tags` (1.8M строк, 182 MB на 1M картинок), а переход в READY стоит на 1–4 `INSERT` дороже. В обмен ушёл GIN, который сам был дорогим на запись.
-
-## EXPLAIN ANALYZE: до и после
-
-Каждый запрос прогоняется один раз для прогрева и затем через `EXPLAIN (ANALYZE, BUFFERS, SETTINGS)` на обеих базах. Полные планы лежат в [`results/sis3/explain/`](results/sis3/explain/) (`NN_name.before.txt` / `NN_name.after.txt`), сводка в [`SUMMARY.md`](results/sis3/explain/SUMMARY.md).
-
-| # | Запрос | До: план | До, мс | После: план | После, мс | Буферы до → после |
-|---|---|---|---|---|---|---|
-| 01 | GetImage по PK (промах кеша) | Index Scan `images_pkey` | 0.062 | Index Scan `images_pkey` | 0.062 | 8 → 8 |
-| 02 | Галерея самого активного пользователя (37k картинок), чужой взгляд, стр. 1 | Index Scan `images_owner_created_idx` | 0.137 | Index Scan `images_owner_created_idx` | 0.265 | 105 → 105 |
-| 03 | Та же галерея, глубокая страница (курсор 200 дней назад) | Index Scan `images_owner_created_idx` | 0.111 | Index Scan `images_owner_created_idx` | 0.111 | 104 → 104 |
-| 04 | Лента самого популярного тега `nature` (230k), стр. 1 | Bitmap Index Scan (GIN) → Parallel Bitmap Heap Scan → Sort | 1 392 | Index Only Scan Backward `image_tags_pkey` | 0.185 | 94 896 → 164 |
-| 05 | Лента `nature`, глубокая страница (курсор 200 дней назад) | Bitmap Index Scan (GIN) → Parallel Bitmap Heap Scan → Sort | 1 294 | Index Only Scan Backward `image_tags_pkey` | 0.302 | 94 957 → 164 |
-| 06 | Лента среднего тега `cats` (58k), стр. 1 | Bitmap Index Scan (GIN) → Parallel Bitmap Heap Scan → Sort | 323 | Index Only Scan Backward `image_tags_pkey` | 0.236 | 46 860 → 164 |
-| 07 | Лента хвостового тега `tag200` (~3.8k), стр. 1 | Bitmap Index Scan (GIN) → Parallel Bitmap Heap Scan → Sort | 75.1 | Index Only Scan Backward `image_tags_pkey` | 0.247 | 3 836 → 164 |
-| 08 | Поиск ключа идемпотентности в CreateImage | Index Scan `idempotency_keys_pkey` | 0.026 | Index Scan, 2 из 9 партиций | 0.045 | 4 → 7 |
-| 09 | Flush 5 000 счётчиков одним UPDATE (откатывается) | Index Scan `image_stats_pkey` | 5 178 | Index Scan `image_stats_pkey` | 775 | 63 265 → 38 685 |
-
-Время 09 сильно зависит от того, лежат ли страницы `image_stats` в кеше (в плане «до» 3 с из 5 ушли на чтение с диска). Аккуратный замер flush сделан отдельно, в разделе про fillfactor. Разница 02 (0.14 → 0.27 мс) — шум: план и число буферов те же.
-
-Самый показательный план (04, лента `nature`). До:
-
-```
-Limit (actual time=1337.545..1385.098 rows=20)
-  Buffers: shared hit=200 read=93272, temp read=1424 written=16219
-  -> Gather Merge -> Sort (Sort Method: external merge  Disk: 41488kB)
-     -> Parallel Bitmap Heap Scan on images (rows=56444 loops=3)
-          Recheck Cond: (tags @> '{nature}')   Rows Removed by Index Recheck: 82953
-          Heap Blocks: exact=20238 lossy=9469
-          -> Bitmap Index Scan on images_tags_gin (rows=230303)
-JIT: Functions: 24 ... Total 72.495 ms
-Execution Time: 1392.293 ms
-```
-
-После:
-
-```
-Limit (actual time=0.086..0.150 rows=20)
-  Buffers: shared hit=164
-  -> Nested Loop Left Join
-     -> Nested Loop
-        -> Index Only Scan Backward using image_tags_pkey on image_tags t (rows=20)
-             Index Cond: (tag = 'nature')   Heap Fetches: 0
-        -> Index Scan using images_pkey on images i (rows=1 loops=20)
-     -> Index Scan using image_stats_pkey on image_stats s (rows=1 loops=20)
-Settings: jit = 'off', random_page_cost = '1.1', work_mem = '16MB', ...
-Execution Time: 0.185 ms
-```
-
-Что видно по планам:
-
-- **До:** время растёт вместе с популярностью тега: 75 мс на хвостовом, 323 мс на `cats`, 1.4 с на `nature`. Глубокая страница (05) стоит столько же, сколько первая, потому что сортируется всё множество. `lossy=9469` означает, что bitmap не влез в `work_mem` 4 MB и Postgres перепроверял целые страницы. Сортировка ушла на диск (41 MB). Сверху JIT добавил 72 мс на компиляцию: стоимость плана перевалила за `jit_above_cost`.
-- **После:** время не зависит от тега и глубины страницы, ~0.2 мс и 164 буфера. Это 20 записей индекса плюс по 2 PK-lookup'а на строку.
-- **Запросы 01–03** (GetImage и галерея) уже были оптимальны в SIS #2: `Index Scan` по PK и по частичному индексу с `LIMIT`. Их не трогали, планы совпадают.
-- **08**, поиск ключа идемпотентности, после партиционирования смотрит в 2 партиции вместо 1 таблицы (`Subplans Removed: 7`, лишние партиции отсечены на старте выполнения). Это 0.026 → 0.045 мс, честная цена партиционирования (о выигрыше ниже).
-
-## Партиционирование: `idempotency_keys`, RANGE по дням
-
-**Почему именно эта таблица.** У `idempotency_keys` доступ полностью определяется временем: ключ живёт 24 часа, потом его надо удалить. В пике это 50 RPS × 86 400 = 4.3M строк в сутки, и все они удаляются через сутки. В SIS #2 очистка делалась `DELETE ... WHERE created_at < now() - 24h`. Партиции по дням превращают её в `DROP TABLE` вчерашней партиции.
-
-**Как устроено.**
-
-```mermaid
-gantt
-    dateFormat  YYYY-MM-DD
-    axisFormat  %d.%m
-    section idempotency_keys
-    p20261124 (удаляется: старше вчера)   :crit, 2026-11-24, 1d
-    p20261126 (вчера, ключи ещё живы)      :active, 2026-11-26, 1d
-    p20261127 (сегодня, сюда пишем)        :active, 2026-11-27, 1d
-    p20261128..p20261204 (созданы заранее) :2026-11-28, 7d
-```
-
-- Партиции дневные, границы по UTC. `idem_maintain()` создаёт партиции на 7 дней вперёд. Сервер вызывает `store.MaintainPartitions` при старте и раз в час (`-partition-maint`). Истёкшие партиции удаляются через `DETACH PARTITION ... CONCURRENTLY` + `DROP TABLE`: родительская таблица не берётся в `ACCESS EXCLUSIVE`, вставки в неё не блокируются. Если detach прервался, на следующем запуске он доводится через `FINALIZE`.
-- В PK партиционированной таблицы обязан входить ключ партиционирования, поэтому уникальность `(owner_id, idem_key)` между партициями (например, ретрай ровно через полночь) PK больше не гарантирует. Её гарантирует `pg_advisory_xact_lock(hash(owner_id, idem_key))` в той же транзакции: lock и lookup уходят одним batch'ем за один round trip, конкурирующие ретраи одного ключа выполняются строго по очереди. Тест `TestCreateIdempotentAndConcurrent` запускает 16 параллельных ретраев с одним ключом и проверяет, что создаётся ровно одна картинка.
-- Lookup ограничен `created_at > now() - 24h AND created_at < now() + 1h`, поэтому Postgres отсекает все партиции, кроме вчерашней и сегодняшней.
-- Миграция `002` переносит живые ключи из старой таблицы в новую и проверена тестом `TestMigrationFromSIS2Schema`.
-
-**Результат** ([`results/sis3/purge.json`](results/sis3/purge.json)): 1M просроченных ключей + 100k живых, во время очистки идёт поток CreateImage 100 RPS.
-
-| | До: `DELETE ... WHERE created_at < now() - 24h` | После: `DETACH ... CONCURRENTLY` + `DROP` партиции |
-|---|---|---|
-| Время очистки 1M ключей | **8.7 с** | **163 мс** |
-| WAL за время очистки (уходит и на реплику) | 109 MB | 0.1 MB |
-| Размер таблицы до → после | 197 → 199 MB (место не возвращается) | 181 → 18 MB |
-| Мёртвых строк после (работа для autovacuum) | 1 003 269 | 0 |
-| CreateImage p50 / p95 / p99, мс, до очистки | 3.4 / 7.2 / 125.1 (n=1502) | 2.8 / 5.7 / 16.4 (n=1501) |
-| CreateImage p50 / p95 / p99, мс, во время очистки | 4.2 / 99.2 / 222.9 (n=870, ошибок 2) | 10.8 / 58.3 / 58.3 (n=16) |
-| CreateImage p50 / p95 / p99, мс, после очистки | 3.1 / 6.2 / 28.2 (n=1626) | 2.8 / 6.3 / 18.2 (n=2483) |
-
-**Почему не партиционировали `images`.** По расчёту SIS #1 метаданные 20M картинок занимают ~26 GB, это один узел. К `images` ходят по PK, по владельцу и по тегу, а не по диапазону времени, и TTL у картинок нет. Ключ партиционирования должен входить в PK. При партициях по `created_at` GetImage по `image_id` проверял бы все партиции, при HASH по `owner_id` то же самое было бы с GetImage и лентой тега. Отсекать было бы нечего, а планирование стало бы дороже. SIS #1 уже зафиксировал, что делить `images` имеет смысл после ~1–2 TB, и делить шардированием по `owner_id`.
-
-## `image_stats`: fillfactor и HOT-апдейты
-
-Flush счётчиков просмотров раз в минуту обновляет `view_count` у десятков тысяч строк. При `fillfactor = 100` страницы забиты под завязку, новая версия строки не помещается на ту же страницу. Тогда Postgres кладёт её на другую страницу и вставляет новую запись в `image_stats_pkey`: это non-HOT update. При `fillfactor = 70` на каждой странице остаётся 30 % места, новая версия ложится рядом, индекс не трогается (HOT update), а старые версии чистятся прямо при чтении страницы.
-
-Flush в SIS #3 ещё и режется на пачки по 500 id, отсортированные по `image_id`. Каждая пачка укладывается в `statement_timeout` 300 мс, а одинаковый порядок блокировок не даёт двум инстансам сервиса попасть в deadlock, если их flush пересёкся.
-
-| 15 flush × 20 000 случайных id | До: fillfactor 100, один UPDATE | После: fillfactor 70, пачки по 500 |
-|---|---|---|
-| HOT-апдейтов | 29 из 300 000 (**0 %**) | 299 957 из 300 000 (**99.9 %**) |
-| Рост индекса `image_stats_pkey` | 22.5 → 44.9 MB (×2.0) | 22.5 → 22.5 MB (не вырос) |
-| Рост таблицы | 44.5 → 57.8 MB (+30 %) | 63.5 → 63.5 MB (0 %) |
-| Время одного flush, p50 | 294 мс | 159 мс |
-
-В SIS #2 у этого был побочный эффект, который всплыл только на 1M строк: один `UPDATE` на 5 000+ строк не укладывается в `statement_timeout` 300 мс. В смешанном прогоне S0 ниже **все** flush'и падали по таймауту, то есть счётчики просмотров молча терялись.
-
-## Read replica
-
-Поднимается в `docker compose` автоматически: `postgres-replica` при первом старте сам создаёт на primary роль `replicator` (если её нет, это работает и на старом volume из SIS #2), делает `pg_basebackup -R -C -S replica1` и дальше работает как hot standby со слотом репликации (WAL не удалится, пока реплика его не забрала) и `hot_standby_feedback = on` (долгие чтения на реплике не отменяются из-за VACUUM на primary).
-
-Какие запросы куда идут, решает `internal/store`:
-
-| Запрос | Куда | Почему |
-|---|---|---|
-| Все записи, `MarkReady`, flush | primary | — |
-| GetImage | primary | SIS #1 NFR 6: strong consistency per image. После PATCH клиент должен сразу увидеть новую версию, и `If-Match` сравнивается с актуальной `version` |
-| Своя галерея (`viewer == owner`) | primary | read-your-writes: пользователь загрузил фото и сразу открыл свою галерею. На реплике его может ещё не быть |
-| Чужая галерея, лента тега | реплика | eventual consistency допустима, лаг измеряется миллисекундами (см. ниже) |
-
-Лаг репликации (`pg_stat_replication.replay_lag`, максимум за прогон из 3 повторов): S2 x1: 1 232 мс, S2 x2: 184 мс, S3 x1: 13 мс, S3 x2: 231 мс. Выброс в 1.2 с совпал с просадкой стенда. Для ленты тега и чужой галереи такая задержка незаметна, поэтому эти запросы можно отдавать реплике.
-
-## Connection pooling: PgBouncer
-
-`docker/pgbouncer/pgbouncer.ini`:
-
-- `pool_mode = transaction`: серверное соединение выдаётся на одну транзакцию, а не на всё время жизни клиента. Сессионного состояния сервис не держит, advisory lock транзакционный (`pg_advisory_xact_lock`), поэтому transaction mode безопасен.
-- `default_pool_size = 16`, `reserve_pool_size = 4`: максимум 20 backend'ов на базу при любом числе инстансов сервиса.
-- `max_prepared_statements = 500`: PgBouncer ≥ 1.21 сам переносит prepared statements между серверными соединениями, поэтому pgx работает в своём обычном режиме с кешем statement'ов.
-- `track_extra_parameters = statement_timeout, idle_in_transaction_session_timeout`: таймауты, которые сервис передаёт в startup-параметрах, применяются и через PgBouncer (проверено: `SHOW statement_timeout` = `300ms`, `pg_sleep(1)` отменяется).
-- Для реплики отдельный алиас `imagehost_ro`, сервис получает его в `DATABASE_REPLICA_URL`.
-
-**Найденная проблема и исправление.** Первые прогоны S3 разваливались под нагрузкой, которую S1 и S2 держали спокойно. Сырые логи этих прогонов сохранены в [`results/sis3/run2_before_cancel_fix/`](results/sis3/run2_before_cancel_fix/) и [`results/sis3/run3_before_rollback_fix/`](results/sis3/run3_before_rollback_fix/). За прогоны S3 и pool в логах PgBouncer набралось ~80 тыс. логинов и 11.6 тыс. строк `closing because: client disconnect while server was not ready`. То есть клиенты закрывали соединения посреди запроса. PgBouncer не может вернуть в пул серверное соединение, на котором ещё идёт запрос, поэтому закрывал и его, и открывал новое к PostgreSQL (fork + SCRAM). На primary с 1 CPU это добавляло нагрузки, таймаутов становилось ещё больше, и система входила в петлю, из которой сама не выходила.
-
-Соединения убивались в двух местах, оба исправлены в `internal/store`:
-
-1. Когда context запроса истекал, pgx по умолчанию **закрывал соединение**. Теперь в `NewPostgres` стоит `pgconn.CancelRequestContextWatcherHandler`: pgx отправляет серверу cancel request, Postgres отменяет запрос, соединение остаётся живым и возвращается в пул. Клиентский таймаут теперь на 50 мс длиннее `statement_timeout`, так что обычно запрос первым отменяет сам сервер и cancel request вообще не нужен.
-2. `defer tx.Rollback(ctx)` вызывался с тем же, уже истёкшим context. `ROLLBACK` не отправлялся, соединение оставалось внутри транзакции, и pgxpool его уничтожал. Теперь откат идёт с отдельным context на 1 с (`rollback()` через `context.WithoutCancel`).
-
-После этих двух правок за весь прогон S3 было 312 логинов (192 из них — прогрев пулов) и 59 разорванных серверных соединений вместо 11.6 тыс. Все замеры S1–S3 ниже сделаны уже с этими правками.
-
-| Конфигурация | Клиентских соединений | Открылось | Backends на primary (макс.) | Пропускная способность, ops/s | Ошибки | p50 / p95 / p99 GetImage, мс |
-|---|---|---|---|---|---|---|
-| 5 инстансов, напрямую (pgx-пул на инстанс) | 160 | 160 | 176 | 2910 | 0.5 % | 27.5 / 91.0 / 143.6 |
-| 5 инстансов, через PgBouncer | 160 | 160 | 16 | 3903 | 0.0 % | 37.1 / 81.7 / 114.8 |
-| 10 инстансов, напрямую (pgx-пул на инстанс) | 320 | 183 (`too many clients`) | 199 | 2499 | 18.3 % | 6.9 / 310.6 / 456.4 |
-| 10 инстансов, через PgBouncer | 320 | 320 | 16 | 3832 | 0.0 % | 75.4 / 164.4 / 220.4 |
-
-## Бенчмарк до / после
-
-### Методика
-
-- Стенд: облачная VM, 2 vCPU, 7 GB RAM, Docker. PostgreSQL 16 primary и реплика ограничены **1 CPU каждый** (`cpus: ${PG_CPUS:-1.0}` в compose), `shared_buffers = 512MB`. Генератор нагрузки работает на той же VM. Абсолютные числа на MacBook будут другими, важно соотношение до / после.
-- Генератор `cmd/dbbench` ходит в базу напрямую через `internal/store`, без gRPC и Redis: SIS #3 про базу, а протокол уже померили в SIS #2. Эмулируются 3 инстанса сервиса по 32 соединения, как в SIS #1.
-- Open loop с постоянным RPS, latency считается от запланированного момента отправки (без coordinated omission, как в SIS #2). Каждый прогон: 5 с прогрева + 20 с замера, 3 повтора, в таблицах медианы. Между прогонами ждём, пока в базах не останется активных запросов.
-- Таймауты боевые: `statement_timeout = 300ms`, context запроса 300 мс (в коде SIS #3 на 50 мс длиннее, см. раздел про PgBouncer). Запрос, который не уложился, считается ошибкой, а не медленным ответом.
-- Нагрузка **x1** = целевая нагрузка на БД из SIS #1: 200 GetImage + 100 галерей + 50 лент тега + 50 загрузок (+ 50 complete/ready) в секунду, плюс flush 5 000 счётчиков каждые 5 с. **x2** — то же самое, умноженное на 2.
-- Стадии добавляют изменения по одному, чтобы был виден вклад каждого:
-
-| Стадия | Схема и код | Реплика | PgBouncer |
+| Паттерн | Где | От чего защищает | Проверка (`results/sis4/chaos_log.txt`) |
 |---|---|---|---|
-| S0 (до) | SIS #2: `001_init.sql`, код `cmd/dbbench/sis2` | нет | нет |
-| S1 | SIS #3: `image_tags`, fillfactor, партиции, настройки планировщика, CTE, таймаут без разрыва соединения | нет | нет |
-| S2 | как S1 | да | нет |
-| S3 (после) | как S1 | да | да |
+| Transactional outbox | `Complete` → `outbox` | Kafka недоступна: загрузки продолжают приниматься | Kafka остановлена: `complete` вернул 202 ×5, backlog outbox = 5; после старта Kafka все 5 в `READY` за 6 с, backlog 0 |
+| Circuit breaker (Redis, 20 мс на операцию) | `cache.NewRedis` | мёртвый Redis не добавляет таймаут к каждому запросу | Redis остановлен: первые 6 GET по ~63 мс, после открытия брейкера ~1 мс (идём сразу в PostgreSQL); после старта Redis брейкер закрылся |
+| Circuit breaker + бюджет на реплику | `store.listReplica` | мёртвая или отстающая реплика | реплика остановлена: лента тега без кеша 200 за 4 мс (через primary), из кеша 200 за 1 мс |
+| Circuit breaker (primary) | `store.Guarded` | база лежит: быстрый 503 вместо очереди горутин на таймаутах | открытый брейкер виден в `/readyz` |
+| Bulkhead + load shedding | `service.enter`: get 24, list 12, write 12 на под, ожидание 50 мс | перегрузка: лишние запросы получают 429 + `Retry-After` вместо очереди и таймаутов | compose: все 8 544 ошибки были 429, 5xx нет; кластер: 3 906 отказов, 95 % на двух исходных подах до scale-out |
+| Stale-on-error | `cachedList` | база недоступна: списки отдаются из несвежего кеша | |
+| Retries + DLQ | `bus.Consumer` | битое сообщение не блокирует партицию | poison-сообщение: `dead_lettered` 0 → 1, заголовки `error`, `attempts`, `source` |
+| At-least-once + идемпотентность | `MarkReady`, commit после пачки | воркер убит посреди обработки | SIGKILL воркера во время потока загрузок: 21/60 готовы в момент убийства, все 60 в `READY` через 8 с после рестарта, новый процесс обработал 41 сообщение (остаток + передоставка) |
+| Таймауты на каждом шаге | `statement_timeout` 300 мс, Redis 20 мс, produce 5 с, обработка задачи 30 с | зависшая зависимость не держит запрос дольше дедлайна | |
+| Graceful drain | `/readyz` → 503 на 5 с после SIGTERM, потом shutdown | rolling update и scale-in HPA без обрыва запросов | |
 
-### Изолированные операции (каждая отдельно, таймаут 2 с)
+## Kubernetes
 
-Сначала каждая операция гоняется отдельно, чтобы увидеть её собственную latency без влияния соседей ([`isolated.json`](results/sis3/isolated.json)). Лента тега здесь всего 10 RPS, иначе «до» не успевает ответить вообще.
+`k8s/` собирается через kustomize в namespace `imagehost`:
 
-| Операция | RPS | До p50 / p95 / p99, мс | После p50 / p95 / p99, мс | Ошибки до → после |
-|---|---|---|---|---|
-| GetImage | 200 | 1.3 / 2.2 / 5.5 | 1.5 / 3.8 / 6.4 | 0 → 0 |
-| Галерея | 100 | 2.1 / 4.9 / 7.5 | 2.3 / 5.5 / 9.0 | 0 → 0 |
-| Лента тега | 10 | 838.4 / 1840.5 / 1990.7 | 2.3 / 7.8 / 16.1 | 62 из 200 (31 %) → 0 |
-| CreateImage | 50 | 3.9 / 6.9 / 11.5 | 3.5 / 5.5 / 9.0 | 0 → 0 |
-| Complete + MarkReady | 50 | 3.4 / 6.0 / 9.9 | 3.5 / 6.3 / 9.8 | 0 → 0 |
+| Объект | Зачем |
+|---|---|
+| `postgres`, `postgres-replica` StatefulSet | primary + streaming replica из SIS #3 (тот же `pg_hba.conf` и entrypoint реплики через ConfigMap) |
+| `pgbouncer`, `redis` Deployment | пул соединений и кеш; Redis `maxmemory 256mb`, `volatile-lru` |
+| `kafka` StatefulSet | один брокер KRaft, автосоздание топиков выключено, топики создаёт воркер (`EnsureTopics`) |
+| `api` Deployment + Service NodePort 30080 | 2–8 подов, requests 250m / limits 1 CPU, `GOMAXPROCS` из `limits.cpu`, readiness `/readyz`, PDB `minAvailable: 1` |
+| `worker` Deployment | 1–6 подов, `-concurrency 4`, `-work 20ms` (CPU-работа вместо ресайза), relay + consumer |
+| HPA `autoscaling/v2` | по CPU 60 %; scale-up без окна стабилизации, scale-down окно 60 с (api) и 120 с (worker, чтобы не ребалансить группу на каждом колебании) |
+| `metrics-server` | ставится скриптом с `--kubelet-insecure-tls` (kind) |
+| Job `seed` | 200 000 картинок через `dbbench seedapp` |
 
-### Смешанная нагрузка, стадии S0 → S3 ([`mixed.json`](results/sis3/mixed.json))
+## Нагрузочный тест
 
+`loadtest/k6.js`, `ramping-arrival-rate` (открытая модель: k6 держит заданный RPS, а не число пользователей, поэтому деградация видна как рост латентности и `dropped_iterations`, а не как падение RPS):
 
-**x1, целевая нагрузка** — p50 / p95 / p99 в мс (медиана 3 повторов); в скобках доля ошибок за все 3 повтора
+| Сценарий | Доля | Запрос |
+|---|---|---|
+| get | 70 % | `GET /v1/images/{id}`, id равномерно по 200k |
+| gallery | 15 % | `GET /v1/users/{owner}/images`, владелец со скосом |
+| tag | 10 % | `GET /v1/tags/{tag}/images`, тег со скосом (Zipf-подобно) |
+| upload | 5 % | `POST /v1/images` + `POST /v1/images/{id}/complete` |
 
-| Стадия | GetImage | Галерея | Лента тега | CreateImage | Complete | Flush 5k, p50 мс | backends primary |
-|---|---|---|---|---|---|---|---|
-| S0 до (SIS #2) | 284.2 / 300.3 / 301.5 (94.1 %) | 281.3 / 299.7 / 301.8 (95.8 %) | ✗ (100 %) | 215.6 / 294.7 / 296.9 (97.3 %) | ✗ (80 %) | ✗ (100 %) | 96 |
-| S1 + схема/индексы/партиции | 1.2 / 3.2 / 7.0 | 2.1 / 4.8 / 8.7 | 2.7 / 6.1 / 10.8 | 4.2 / 8.5 / 59.0 | 3.3 / 6.9 / 40.0 | 83 (1 из 12 упали) | 99 |
-| S2 + реплика | 1.3 / 3.4 / 10.9 | 2.3 / 5.0 / 9.9 (0.1 %) | 2.8 / 5.6 / 10.0 (0.3 %) | 4.2 / 28.6 / 457.1 (1.9 %) | 3.2 / 22.1 / 87.3 (0.4 %) | 79 | 106 |
-| S3 + PgBouncer (после) | 1.3 / 3.0 / 5.9 (0.3 %) | 2.2 / 4.7 / 8.1 (0.1 %) | 2.8 / 5.3 / 9.1 | 4.4 / 8.6 / 27.7 (0.3 %) | 3.5 / 7.9 / 16.2 | 93 (1 из 12 упали) | 16 |
+Профиль в кластере: 1 мин прогрев на 20 % → 2 мин рост до `RATE` (по умолчанию 1500 RPS) → 4 мин держим → 1 мин спад. `scripts/loadtest.sh` запускает k6 как Job внутри кластера и каждые 5 с пишет в `results/sis4/timeline.csv`: реплики и CPU обоих HPA, CPU каждого компонента (`kubectl top`), активные соединения PostgreSQL, lag consumer group, backlog outbox, e2e lag воркера. В конце строит `timeline.png` и сохраняет `k6_summary.json`, `hpa_describe.txt`, `events.txt`.
 
-**x2, двойная нагрузка** — p50 / p95 / p99 в мс (медиана 3 повторов); в скобках доля ошибок за все 3 повтора
+### Прогон на одном инстансе (docker compose, 2 vCPU)
 
-| Стадия | GetImage | Галерея | Лента тега | CreateImage | Complete | Flush 5k, p50 мс | backends primary |
-|---|---|---|---|---|---|---|---|
-| S0 до (SIS #2) | 297.1 / 301.2 / 302.0 (99.4 %) | 295.2 / 301.7 / 301.7 (100 %) | ✗ (100 %) | 297.9 / 298.6 / 298.6 (100 %) | ✗ (100 %) | ✗ (100 %) | 93 |
-| S1 + схема/индексы/партиции | 1.2 / 4.8 / 17.9 | 2.3 / 8.6 / 23.1 | 2.9 / 10.9 / 24.7 | 4.3 / 23.4 / 134.3 | 4.0 / 20.1 / 88.9 | 191 (1 из 12 упали) | 97 |
-| S2 + реплика | 1.2 / 4.2 / 18.0 | 2.4 / 10.7 / 67.8 (0.3 %) | 2.9 / 12.5 / 47.8 (0.4 %) | 4.2 / 19.3 / 61.6 | 3.9 / 19.6 / 47.4 | 164 | 86 |
-| S3 + PgBouncer (после) | 1.3 / 6.2 / 17.0 (3.4 %) | 2.4 / 8.8 / 25.3 (2.6 %) | 2.8 / 9.8 / 30.8 (2.2 %) | 4.7 / 20.8 / 47.6 (5.5 %) | 4.4 / 19.8 / 46.5 (0.6 %) | 129 | 40 |
+Базовая точка до горизонтального масштабирования: один под API, один воркер, всё и k6 на одной машине с 2 vCPU. Цель 1200 RPS, 15 с прогрев, 45 с рост, 60 с полка. Сырые данные в `results/sis4/compose/`.
 
-Ошибки в S1–S3 не размазаны по всем повторам, а приходятся на отдельные просадки стенда. S2 x1: 3 и 82 ошибки в двух повторах из трёх. S2 x2: 58 в одном. S3 x1: 51 в одном. S3 x2: 1 621 в одном, два других чистые. Разбивка по каждому повтору лежит в [`dbbench_log_part3_mixed_pool.txt`](results/sis3/dbbench_log_part3_mixed_pool.txt).
+| | значение |
+|---|---|
+| Достигнуто | 909 RPS (113 691 запрос), 2 385 итераций k6 не смог запустить (`dropped_iterations`) |
+| GET по id | p50 51 мс, p95 289 мс, p99 498 мс, 9.2 % ответов 429 |
+| Галерея / тег | p50 49 / 45 мс, p99 534 / 501 мс, 3.5 / 3.2 % ответов 429 |
+| Create / complete | p99 533 / 537 мс, 7.3 / 5.6 % ответов 429 |
+| Ошибки | 8 544 отказа bulkhead'ов, это и есть все ошибки; 5xx нет, брейкеры закрыты |
+| Асинхронный путь | 4 793 события, backlog outbox 0, e2e lag p50 174 мс, p95 383 мс (на 300 RPS было 56 / 85 мс) |
+| CPU (медиана по `docker stats`) | server 29 %, k6 28 %, worker 26 %, postgres 17 %, replica 11 %, kafka 8 %, pgbouncer 7 %, redis 5 % |
 
-## Откуда взялся каждый выигрыш
+Что из этого следует:
+- Одному инстансу на 2 vCPU потолок ~900 RPS. Упираемся не в один компонент, а в **общий CPU хоста**: сумма всех контейнеров плюс k6 занимает оба ядра, латентность каждого шага растёт, запросы дольше держат слоты bulkhead'ов.
+- **Bulkhead'ы сработали как задумано**: когда слоты заняты больше 50 мс, запрос сразу получает 429 вместо того, чтобы копиться в очереди. Поэтому p50 держится на ~50 мс, а не уходит в секунды, и ни один запрос не упал с 5xx.
+- Больше всего отказов у GET по id: k6 выбирает id равномерно из 200k, поэтому кеш картинок в коротком тесте прогрет слабо и почти каждый GET доходит до primary. Списки со скосом в основном отдаются из кеша, у них отказов в 3 раза меньше.
+- Асинхронный путь не узкое место: outbox не копится, lag вырос из-за общей нехватки CPU, а не из-за Kafka.
 
-Каждый пункт: что поменяли, во сколько раз это помогло по замерам и почему это работает. Отдельно указана цена изменения.
+### Прогон в Kubernetes с HPA
 
-**1. Лента тега: `image_tags` вместо GIN.** Главный выигрыш SIS #3.
-- EXPLAIN 04: **1 392 мс → 0.19 мс**, буферы 94 896 → 164. Изолированно при 10 RPS: p50 **838 мс → 2.3 мс**, p99 1 991 → 16 мс, ошибки 31 % → 0.
-- Почему: GIN находит *все* картинки с тегом, но не умеет отдавать их в порядке `created_at`. Postgres читает все совпадения из heap, фильтрует и сортирует, и работа растёт с популярностью тега (75 мс у хвостового, 1.4 с у `nature`). B-tree `(tag, created_at, image_id)` уже лежит в нужном порядке, поэтому `LIMIT 20` читает ровно 20 записей. Index Only Scan даже не ходит в heap `image_tags`. Keyset-курсор `(created_at, image_id) < (...)` превращается в `Index Cond`, и глубокая страница стоит столько же, сколько первая (05: 0.3 мс).
-- Почему S0 развалился целиком, включая GetImage: ~10 % лент приходятся на `nature`, это ~5 запросов в секунду по ~1.3 с каждый, и каждый занимает ещё 2 parallel worker'а. Одно ядро primary такого не вытягивает. Очередь растёт, все запросы, даже PK-lookup'ы, упираются в таймаут 300 мс, и в S0 при x1 ошибок 94–100 %. Убрали этот запрос, и та же база держит x1 и x2 с p99 чтений < 25 мс.
-- Цена: +1.8M строк / 182 MB на 1M картинок и 1–4 `INSERT` при переходе в READY (делает триггер). Взамен ушла поддержка GIN на каждой вставке.
+kind, один узел внутри Docker Desktop. k6 запущен Job'ом внутри кластера, цель 1500 итераций/с на полке (≈ 1575 HTTP-запросов/с, upload делает два запроса). Сырые данные в `results/sis4/`: `timeline.csv`, `k6_summary.json`, `hpa_describe.txt`, `events.txt`, `api_readyz.txt`, `top_pods_end.txt`.
 
-**2. Настройки планировщика (`003_db_settings.sql`).**
-- `jit = off`: в плане 04 «до» JIT потратил на компиляцию **72 мс** из 1 392. На OLTP-запросах по 1–20 строк JIT не окупается никогда, а включается сам, как только оценка стоимости превышает `jit_above_cost` (на больших данных это случается неожиданно).
-- `work_mem = 16MB`: «до» сортировка уходила на диск (`external merge Disk: 41488kB`), а bitmap становился lossy (`lossy=9469`) и Postgres перепроверял целые страницы. В новых планах сортировок нет, но 16 MB на операцию оставляют запас (пул 16 × 16 MB без проблем помещается в память).
-- `random_page_cost = 1.1`: данные на SSD, случайное чтение почти не дороже последовательного. Планировщик охотнее выбирает индексы.
+![timeline](results/sis4/timeline.png)
 
-**3. `image_stats`: `fillfactor = 70` + flush пачками по 500.**
-- HOT-апдейтов **0 % → 99.9 %**. Индекс `image_stats_pkey` за 15 flush'ей вырос ×2.0 «до» и не вырос «после», таблица +30 % «до» и 0 % «после». p50 одного flush на 20k id: 294 → 159 мс.
-- Почему: при HOT-апдейте новая версия строки ложится на ту же страницу и индекс не трогается. Это меньше записи, меньше WAL, не раздувается индекс, меньше работы autovacuum. Без свободного места на странице HOT невозможен.
-- Пачки по 500: каждая пачка укладывается в `statement_timeout`. В смешанной нагрузке S0 **все** flush'и падали по таймауту, в S1–S3 они проходят: из 12 flush'ей за три повтора падал максимум один, в моменты просадки стенда.
-- Цена: таблица на 30 % больше сразу после `VACUUM FULL` (63.5 MB против 44.5 MB). Для существующей таблицы новый fillfactor применяется только к новым страницам, в проде её надо один раз переписать (`pg_repack`).
+**Итог по k6** (за весь профиль 8 мин):
 
-**4. Партиционирование `idempotency_keys`.**
-- Очистка 1M ключей: **8.7 с → 0.16 с**. WAL **109 MB → 0.1 MB**. Таблица после очистки 199 MB (место не вернулось, 1M мёртвых строк ждут autovacuum) против 18 MB. CreateImage во время очистки: p95/p99 99/223 мс и 2 таймаута против максимума 58 мс.
-- Почему: `DELETE` удаляет строки по одной. Каждая строка — это запись в heap, в индексы и в WAL, и весь этот WAL ещё и реплицируется. `DROP` партиции — это удаление файлов и одна запись в каталоге. `DETACH ... CONCURRENTLY` не берёт `ACCESS EXCLUSIVE` на родительскую таблицу, поэтому вставки в неё не останавливаются.
-- Цена: lookup ключа смотрит в 2 партиции (0.026 → 0.045 мс), плюс advisory lock на CreateImage, потому что уникальность между партициями больше не гарантируется PK.
+| | p50 | p95 | p99 | max | ошибки | порог |
+|---|---|---|---|---|---|---|
+| GET по id | 0.96 мс | 58 мс | 251 мс | 1.5 с | 1.01 % | p99 < 100 мс, < 1 % ✗ |
+| галерея | 1.6 мс | 59 мс | 246 мс | 1.6 с | 0.30 % | p99 < 200 мс ✗ |
+| лента тега | 1.4 мс | 57 мс | 237 мс | 1.6 с | 0.24 % | p99 < 200 мс ✗ |
+| create | 3.2 мс | 79 мс | 300 мс | 1.3 с | 0.81 % | p99 < 500 мс ✓ |
+| complete | 2.6 мс | 61 мс | 226 мс | 0.7 с | 0.24 % | p99 < 500 мс ✓ |
 
-**5. CreateImage за 4 round trip'а вместо 6.**
-- Было: `BEGIN`, `INSERT key ... ON CONFLICT`, `INSERT images`, `INSERT image_stats`, `UPDATE key SET resource_id`, `COMMIT`. Стало: `BEGIN`, batch (advisory lock + lookup), один CTE с тремя `INSERT`, `COMMIT`.
-- Изолированно при 50 RPS: p50 3.9 → 3.5 мс, p95 6.9 → 5.5, p99 11.5 → 9.0. При этом запрос теперь делает больше (триггер ленты, advisory lock), а стоит меньше: каждый сэкономленный round trip — это ~0.3–0.5 мс сети и протокола.
+552 156 запросов. k6 не смог запустить 5 048 итераций из ~531 000, это 0.95 %: заданный RPS почти весь подан. Средние 1150 req/s в шапке графика посчитаны по всему профилю вместе с прогревом и спадом, на полке шло ~1575 req/s. Отказов bulkhead'ов (429) на подах 3 906, это ~90 % всех ошибок. Остальные ~440 ошибок по этим артефактам не разобрать, k6 не сохранил разбивку по статус-кодам. Асинхронный путь: DLQ 0, ошибок relay 0, upload → READY p50 44 мс, p95 136 мс, p99 255 мс.
 
-**6. Read replica.**
-- CPU primary при x2: **68 % → 43 %** ядра (S1 → S2, [`cpu_by_stage.txt`](results/sis3/cpu_by_stage.txt)). Реплика берёт 28 %, из них ~10–14 % — просто проигрывание WAL (видно в S1, где читателей на реплике нет).
-- В latency на x2 это видно по записям, которые остались на primary: CreateImage p99 134 → 62 мс, Complete 89 → 47 мс. Чтения с реплики на этом стенде не стали быстрее (галерея p99 23 → 68 мс): реплика делит 2 vCPU с primary, PgBouncer и генератором, а лаг в одном прогоне подскакивал до 1.2 с. На отдельной машине реплика добавляет целое ядро, здесь оно у неё общее.
-- Почему это правильно и при SIS #1-нагрузке: списки — самые тяжёлые и самые частые некешируемые чтения, и их перенос освобождает primary под записи, которым реплика помочь не может. GetImage и своя галерея остались на primary ради консистентности (см. таблицу маршрутизации).
+**По фазам** (по `timeline.csv`, время от старта скрипта, k6 стартует на несколько секунд позже):
 
-**7. PgBouncer.**
-- Backends на primary: **96–106 → 16** при той же нагрузке. CPU primary при x2: 43 % → 36 %, при x1 31 % → 23 %. При x1 у S3 лучшие хвосты из всех стадий: CreateImage p99 27.7 мс против 59 (S1) и 457 (S2).
-- Отдельный эксперимент `pool` (closed loop, каждый инстанс держит все 32 соединения занятыми):
-  - 5 инстансов: **2 910 → 3 903 ops/s (+34 %)**, p99 GetImage 144 → 115 мс, ошибок 0.5 % → 0.
-  - 10 инстансов (горизонтальное масштабирование из SIS #4): напрямую **открылось только 183 соединения из 320** (`FATAL: sorry, too many clients already`), пропускная способность 2 499 ops/s при 18 % ошибок. Через PgBouncer 3 832 ops/s, 0 ошибок, 16 backends.
-- Почему: 176 активных backend'ов на одном ядре большую часть времени ждут CPU и мешают друг другу (переключения контекста, конкуренция за `ProcArrayLock` при снятии снапшотов, у каждого свой кеш каталога). 16 backend'ов загружают ядро полностью без этих накладных расходов, а лишние запросы ждут в очереди PgBouncer, где ожидание ничего не стоит.
-- Цена: лишний сетевой хоп (+0.1–0.2 мс на p50) и очередь. В одном из трёх прогонов x2 стенд просел (два других прошли без ошибок), 16 серверных соединений не хватило, чтобы переждать просадку, и за три прогона 3.4 % GetImage не уложились в 300 мс. У S2 с её 96 соединениями на primary было 0–0.4 %. Регулируется `default_pool_size`. Мы оставили 16, потому что ядро у primary одно, а пробный прогон с 32 дал ту же картину.
+| Фаза | Нагрузка | api pods | api CPU, % от request | worker pods | CPU всего (без k6) | pg active | kafka lag | outbox | upload → READY p95 |
+|---|---|---|---|---|---|---|---|---|---|
+| прогрев 0–60 с | 300 it/s | 2 | 0–19 | 1 → 2 | 0.1–1.0 ядра | 1 | 0–1 | 0–2 | 450 → 120 мс |
+| рост 60–180 с | 300 → 1500 | 2, третий под с 173 с | 30 → 70 | 2 → 6 | 1.0–2.7 ядра | 1–2 | 0–3 | 0–2 | 75–120 мс |
+| полка 180–420 с | 1500 | 3 → 4 (235 с) → 5 (348 с) | 57–81 | 6 (максимум) | 2.8–3.6 ядра | 1–5 | 1–9 | 0–5, всплеск 24 на 408 с | 91–139 мс |
+| спад 420–480 с | 1500 → 0 | 5 | 61 → 36 | 6 | 3.7 → 2.3 ядра | 1–5 | 13 → 0 | 16 → 0 | 120–141 мс |
 
-**8. Отмена запроса без закрытия соединения.** Без этой правки PgBouncer под нагрузкой не работал совсем (см. раздел про PgBouncer): ~80 тыс. логинов и 11.6 тыс. разорванных серверных соединений. С ней за прогон S3 312 логинов, из них 192 — прогрев пулов, и 59 разрывов.
+### Анализ узких мест
 
-**Что не дало выигрыша (и это ожидаемо).** GetImage и галерея (EXPLAIN 01–03, изолированные прогоны) уже в SIS #2 шли по правильным индексам: `Index Scan` с `LIMIT 20`, ~0.1 мс внутри базы. Планы и число буферов совпадают, разница p95 в 1–2 мс в изолированных прогонах лежит в пределах шума стенда (порядок прогонов чередовался).
+**1. Ошибки и хвост латентности появились, пока HPA догонял нагрузку.** Отказы bulkhead'ов распределились по подам так: 2 089 и 1 640 на двух исходных подах, 145, 32 и 0 на подах, созданных на 173, 235 и 348 секунде. 95 % отказов пришлись на исходные поды, то есть на время, когда их было всего два. Нагрузка росла с 60-й секунды, а CPU API перешёл порог 60 % только на ~150-й. Решение о третьем поде HPA принял на 152-й секунде, под стал ready на 173-й. Получается ~90 с роста нагрузки на двух подах и ещё ~20 с от решения до готового пода. Bulkhead'ы своё сделали: лишние запросы получали 429 не позже чем через 50 мс ожидания, вместо того чтобы копиться в очереди, и медиана осталась ~1 мс.
+
+**2. CPU плохо подходит как сигнал для API.** На полке 5 подов тратили вместе 600–700m на ~1575 req/s, это ~0.45 мс CPU на запрос. Каждый под использовал ~130m из лимита в 1 CPU, то есть поды не были перегружены по CPU. Процент считается от request (250m), поэтому HPA видит «70 %» уже при 175m. Слоты bulkhead'а занимаются не вычислениями, а ожиданием Redis и PostgreSQL. Это видно на росте: на двух подах CPU ~30 % от request, а отказы уже идут. Вероятная причина: k6 берёт id равномерно из 200k. За 8 минут это ~368k GET'ов, из них ~46 % первые обращения к id, то есть промахи кеша, которые идут в primary. Это гипотеза: в артефактах нет латентности по фазам и счётчика промахов, чтобы проверить её напрямую.
+
+**3. База не узкое место.** Активных запросов на primary 1–5 при пуле PgBouncer 16. Postgres занимал 0.4–0.5 ядра на полке, пик 0.69 на 433-й секунде. Брейкеры primary и реплики закрыты на всех подах (`api_readyz.txt`). Чтения без кеша укладываются в несколько миллисекунд, их перегрузкой база не страдает. Хвост рождается выше, в очереди к слотам пода.
+
+**4. Воркер упёрся в maxReplicas, но не в пропускную способность.** Все 6 подов (максимум HPA) работали всю полку при CPU 80–113 % от request. Тем не менее lag группы не превышал 9 сообщений, outbox не копился (кроме всплеска из п. 5), upload → READY p95 91–139 мс. CPU воркера ≈ (загрузок/с) × 20 мс: 75 загрузок/с × 20 мс = 1.5 ядра, измерено 1.2–1.5. Цель 60 % от request 250m это 150m на под, при таком весе задачи HPA хотел бы ~10 подов. Это несоответствие сигнала и request, а не недостаток мощности. Настоящий потолок появится при росте загрузок примерно в 2 раза: ~3 ядра на воркеры и не больше 12 подов (12 партиций).
+
+**5. Короткий всплеск на границе полки и спада.** На 408–433-й секунде outbox вырос до 24 строк, lag до 13, одновременно у primary пик CPU 0.69 ядра. За ~15 с всё рассосалось само, без ретраев и DLQ. Это локальная пауза записи в primary (по времени похоже на checkpoint или autovacuum, отдельно не проверялось). Outbox поглотил её, клиенты этого не заметили.
+
+**6. Потолок стенда.** На полке поды вместе тратили 2.8–3.6 ядра, плюс сам k6 (request 1 CPU) на том же единственном узле kind. Все компоненты делят CPU одной VM Docker Desktop, поэтому часть хвоста p99 это соседство с k6 и воркерами, а не сам сервис.
+
+**Что поменять, по убыванию эффекта:**
+
+| Узкое место | Изменение | Ожидаемый эффект |
+|---|---|---|
+| HPA API реагирует на CPU, а держат слоты I/O | скейлить по RPS или занятости bulkhead'ов (Prometheus Adapter / KEDA), минимум 3 пода на пиковые часы | ранний scale-out на росте, меньше 429 на исходных подах |
+| холодный кеш картинок | прогрев популярных id при старте, request coalescing для GET (singleflight уже есть у списков) | меньше промахов в первые минуты, ниже p99 GET |
+| HPA воркера по CPU | KEDA Kafka scaler по lag, request воркера ~300m по реальному потреблению | воркеров столько, сколько нужно по lag, а не 6 при пустой очереди |
+| запас по росту загрузок | 24 партиции, предел реплик воркера по числу партиций | рост воркеров дальше 12 |
+| общий узел | многоузловой кластер, k6 вне кластера | p99 без влияния соседей |
 
 ## Ограничения и что дальше
 
-- Числа сняты на 2 vCPU, где primary, реплика, PgBouncer и генератор делят одну машину. Реплика тут не получает «бесплатного» железа, как в продакшене, поэтому её эффект скорее занижен.
-- 1M картинок вместо 20M из SIS #1. Выводы от этого только сильнее: время ленты тега «до» растёт линейно с числом картинок под тегом, «после» не зависит от него.
-- Failover primary → sync standby (SIS #1, failure mode 3) здесь не поднимался: реплика асинхронная и обслуживает чтения. Для RPO 0 нужен второй standby с `synchronous_standby_names` и оркестратор (Patroni). Это ближе к SIS #4.
-- SIS #4: кеш списков в Redis (тогда большая часть list-запросов вообще не дойдёт до базы), Kafka вместо in-process очереди, горизонтальное масштабирование сервиса. Последнее теперь упирается не в `max_connections`, а в `default_pool_size` PgBouncer.
+- Числа compose-прогона сняты на 2 vCPU, где k6 и все компоненты делят одну машину. Абсолютные значения занижены, важны соотношения и поведение под перегрузкой.
+- При первом старте в кластере api и worker несколько раз перезапускались, пока PostgreSQL и Kafka не стали ready (`events.txt`, BackOff). Это не мешает тесту, но в продакшене стоит дождаться зависимостей initContainer'ом.
+- Kafka и PostgreSQL в кластере по одной реплике: устойчивость к потере узла здесь проверяется только для stateless-частей (API, воркер). Для продакшена: 3 брокера с `min.insync.replicas=2`, Patroni для PostgreSQL.
+- HPA воркера по CPU это приближение. Правильный сигнал для consumer'а это lag группы: KEDA с Kafka scaler'ом скейлит по `lag / partitions` и умеет scale-to-zero.
+- Кеш списков без версионирования: между `DEL` и записью свежего значения старый singleflight-загрузчик теоретически может положить устаревший список. Окно ограничено soft TTL (15–30 с), для ленты это приемлемо.
 
-## Запуск (нужен только Docker Desktop)
+## Запуск
+
+Compose (только Docker Desktop):
 
 | Команда | Что делает |
 |---|---|
-| `docker compose up -d --build` | primary + реплика + PgBouncer + Redis + сервис (gRPC :9090, REST :8080) |
-| `docker compose run --rm test` | `go test ./...`, включая интеграционные тесты на PostgreSQL |
-| `make dbbench` | весь SIS #3: сид 1M, EXPLAIN, flush, purge, isolated, mixed, pool → `results/sis3/` |
-| `DBBENCH_ARGS="seed explain" make dbbench` | только EXPLAIN ANALYZE до/после |
-| `DBBENCH_ARGS="-rows 200000 all" make dbbench` | то же на 200k картинок, быстрее |
-| `PG_CPUS=2 make dbbench` | дать primary и реплике по 2 CPU |
-| `docker compose --profile tools --profile faults down -v` | остановить всё и стереть обе базы |
+| `docker compose up -d --build` | primary + реплика + PgBouncer + Redis + Kafka + API (:8080, :9090) + worker (:8081) |
+| `make test` | `go test ./...`, включая интеграционные тесты на PostgreSQL и Kafka |
+| `make chaos` | 5 сценариев отказов → `results/sis4/chaos_log.txt` |
+| `RATE=1200 make loadtest-compose` | k6 против одного инстанса → `results/sis4/compose/` |
+| `curl localhost:8080/readyz` | состояние брейкеров и bulkhead'ов |
+| `curl localhost:8081/metrics` | processed / DLQ / e2e lag / outbox backlog |
 
-Полный `make dbbench` идёт ~40 минут: сид ~2.5 мин, explain/flush/purge ~3 мин, isolated ~11 мин, mixed ~15 мин, pool ~6 мин. Docker Desktop'у нужно не меньше 6 GB памяти.
+Kubernetes (kind, ~8 GB памяти для Docker Desktop):
 
-Проверить руками:
+```bash
+brew install kind kubectl
+make k8s-up          # кластер, metrics-server, весь стек, сид 200k картинок (~5 мин)
+make loadtest        # k6 Job на ~8 мин, таймлайн HPA → results/sis4/
+kubectl -n imagehost get hpa -w      # в соседнем терминале: как растут реплики
+make k8s-down
+```
 
-| Команда | Что увидите |
-|---|---|
-| `psql postgres://imagehost:imagehost@localhost:6432/pgbouncer -c "SHOW POOLS"` | пулы PgBouncer по базам |
-| `psql postgres://imagehost:imagehost@localhost:55433/imagehost -c "select pg_is_in_recovery()"` | `t`: это реплика |
-| `psql postgres://imagehost:imagehost@localhost:5432/imagehost -c "select * from pg_stat_replication"` | реплика подключена, `replay_lag` |
-| `psql postgres://imagehost:imagehost@localhost:5432/imagehost -c "select * from idem_maintain()"` | создание партиций (пусто, если всё уже создано) |
-| `psql postgres://imagehost:imagehost@localhost:5432/imagehost -c "\d+ idempotency_keys"` | список дневных партиций |
+`K8S_CONTEXT=docker-desktop make k8s-up` разворачивает то же самое во встроенный Kubernetes Docker Desktop вместо kind. `RATE=2000 make loadtest` меняет целевую нагрузку.
 
-## Структура (новое в SIS #3)
+## Структура (новое в SIS #4)
 
 ```
-migrations/002_sis3_tuning.sql   image_tags + триггер, fillfactor, партиции idempotency_keys, idem_maintain()
-migrations/003_db_settings.sql   jit/random_page_cost/work_mem на уровне БД, autovacuum для горячих таблиц
-internal/store/postgres.go       версии миграций, CreateImage через CTE, advisory lock, маршрутизация чтений,
-                                 MaintainPartitions (DETACH CONCURRENTLY), flush пачками, cancel вместо close
-internal/store/postgres_test.go  интеграционные тесты (нужен TEST_DATABASE_URL, в compose задан)
-docker/postgres/                 pg_hba.conf primary и entrypoint реплики (роль replicator, слот, pg_basebackup)
-docker/pgbouncer/                pgbouncer.ini, userlist.txt
-cmd/dbbench/                     генератор: seed.sql, explain, isolated, mixed, flush, purge, pool
-cmd/dbbench/sis2/store.go        код хранилища из SIS #2 (SQL без изменений), это «до» в бенчмарке
-results/sis3/                    explain/*.txt, *.json, логи прогонов
-docs/SIS2.md                     описание SIS #2
+cmd/worker/                     relay outbox → Kafka + consumer group, /metrics, graceful shutdown
+internal/bus/                   Producer, Relay, Consumer (retries, DLQ), Stats, интеграционный тест
+internal/resilience/            Breaker, Bulkhead и их тесты
+internal/store/guard.go         circuit breaker вокруг всех методов Store
+migrations/004_outbox.sql       таблица outbox
+k8s/                            манифесты (kustomize), kind.yaml
+loadtest/k6.js                  сценарии нагрузки
+scripts/                        k8s-up, k8s-down, loadtest, plot_timeline.py, chaos
+results/sis4/                   chaos_log.txt, compose/, таймлайн и итоги прогона в кластере
+docs/SIS2.md, docs/SIS3.md      прошлые этапы
 ```

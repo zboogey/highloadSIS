@@ -1,0 +1,17 @@
+NAME                       CPU(cores)   MEMORY(bytes)   
+api-746f4d46cf-4dkv8       74m          26Mi            
+api-746f4d46cf-4fj9x       16m          8Mi             
+api-746f4d46cf-jtm57       59m          25Mi            
+api-746f4d46cf-n5khv       21m          17Mi            
+api-746f4d46cf-z564g       93m          27Mi            
+kafka-0                    282m         493Mi           
+pgbouncer-59cfd869-htr96   54m          8Mi             
+postgres-0                 110m         362Mi           
+postgres-replica-0         100m         350Mi           
+redis-dd65fdf88-cqfbs      81m          269Mi           
+worker-5997dd76f6-5q9s8    29m          8Mi             
+worker-5997dd76f6-cvgb7    86m          8Mi             
+worker-5997dd76f6-dgw49    63m          7Mi             
+worker-5997dd76f6-dmhpd    62m          7Mi             
+worker-5997dd76f6-mcldd    111m         7Mi             
+worker-5997dd76f6-t769p    71m          8Mi             

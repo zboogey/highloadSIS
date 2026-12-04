@@ -1,0 +1,5 @@
+api-746f4d46cf-4dkv8 {"breakers":{"primary":"closed","redis":"closed","replica":"closed"},"bulkheads":{"get":0,"list":0,"rejected_total":2089,"write":0}}
+api-746f4d46cf-4fj9x {"breakers":{"primary":"closed","redis":"closed","replica":"closed"},"bulkheads":{"get":0,"list":0,"rejected_total":0,"write":0}}
+api-746f4d46cf-jtm57 {"breakers":{"primary":"closed","redis":"closed","replica":"closed"},"bulkheads":{"get":0,"list":0,"rejected_total":145,"write":0}}
+api-746f4d46cf-n5khv {"breakers":{"primary":"closed","redis":"closed","replica":"closed"},"bulkheads":{"get":0,"list":0,"rejected_total":32,"write":0}}
+api-746f4d46cf-z564g {"breakers":{"primary":"closed","redis":"closed","replica":"closed"},"bulkheads":{"get":0,"list":0,"rejected_total":1640,"write":0}}
